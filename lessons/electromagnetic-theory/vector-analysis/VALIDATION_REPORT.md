@@ -20,3 +20,7 @@ Local source based on 3bed1ea. Tested on 16 December 2026.
 The plots sample the same model functions used by the numerical readouts. The curves visualize one changing parameter at a time. Lengths in the vector scene are projected, field arrows use compressed magnitudes and pulse height rescales with width. The answer counter measures the latest response per item. A correct retry resolves an item.
 
 The source slides retain original typesetting and wording. Extracted transcripts can lose mathematical notation. Browser checks cover the specified cases and cannot establish exhaustive mathematical correctness, real-device touch behavior, screen-reader compatibility or cross-browser parity. Production deployment is tracked separately by the GitHub Pages workflow.
+
+## Reading edition
+
+The text view pairs a title page and 35 edited entries with the corresponding original slides. Chrome rendered all 24 sections of the formula index. The mobile checks included 320 and 390 CSS pixels. The first narrow-screen pass identified long expressions on pages 19, 27 and 29. The revised edition separates terms across lines. Original slide images retain the source typography. Choose Slides to see the complete source or expand an individual original slide.

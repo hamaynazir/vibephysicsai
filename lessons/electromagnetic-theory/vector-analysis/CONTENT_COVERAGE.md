@@ -10,9 +10,9 @@ Taha Yasin Ahmed, Chapter 1, University of Sulaimani. The source PDF and its 36 
 | 4 | Signed scalars and vectors | vectors | §1.1.2 · Try 3–4–5 |
 | 5 | Addition, scaling and dot product | addition and dot | §1.1.1 · Cancel A and Right angle |
 | 6 | Cross product | cross | §1.1.1–1.1.3 · Reverse order |
-| 7 | Basis expansion | components | §1.1.2–1.1.5 · Negative leg |
-| 8 | Basis products | components | §1.1.2–1.1.5 · Negative leg |
-| 9 | Determinant expansion | components | §1.1.2–1.1.5 · Negative leg |
+| 7 | Basis expansion | components | §1.1.2–1.1.5 · Reverse the y component |
+| 8 | Basis products | components | §1.1.2–1.1.5 · Reverse the y component |
+| 9 | Determinant expansion | cross | §1.1.1–1.1.3 · Try j × i |
 | 10 | Position and separation | direction | §1.1.4 · Shift origin |
 | 11 | Face diagonal example | cube | §1.1.2 · Body diagonals |
 | 12 | Body diagonal homework | cube | §1.1.2 · Body diagonals |

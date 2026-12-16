@@ -42,14 +42,14 @@ export function evaluate(id,s){const A=[s.ax,s.ay,s.az],B=[s.bx,s.by,s.bz],P=[s.
  default:throw Error('Unknown vector-analysis model');}}
 const f=v=>v===null?'Undefined':Array.isArray(v)?'('+v.map(x=>Number(x.toPrecision(4))).join(', ')+')':typeof v==='number'?Number(v.toPrecision(5)).toString():String(v);
 export function metricEntries(id,s){const r=evaluate(id,s);let entries=[];switch(id){
-case 'overview':case 'vectors':case 'components':entries=[[r.A,'A · i, j, k components'],[r.magnitude,'|A|'],[r.unit,'Unit vector along A']];break;
-case 'addition':entries=[[r.A,'A · i, j, k components'],[r.sum,'A + B'],[r.scaled,'αA'],[r.magnitude,'|A|']];break;
-case 'dot':entries=[[r.dot,'A · B (scalar)'],[r.angle,'Angle (degrees; undefined for a zero vector)'],[norm(r.B)?r.dot/norm(r.B):null,'Signed projection of A along B']];break;
-case 'cross':entries=[[r.cross,'A × B · i, j, k components'],[norm(r.cross),'Parallelogram area'],[dot(r.cross,r.A),'(A × B) · A'],[dot(r.cross,r.B),'(A × B) · B']];break;
-case 'direction':case 'position':entries=[[r.position,'Position of P from chosen origin'],[r.displacement,'P → Q displacement'],[r.distance,'Distance |Q − P|'],[r.radial,'Unit position direction (undefined at origin)']];break;
-case 'cube':entries=[[r.A,'First oriented diagonal'],[r.B,'Second oriented diagonal'],[r.angle,'Vector angle (degrees)'],[r.supplement,'Supplement (degrees)']];break;
-case 'elements':case 'spherical-elements':case 'cylindrical-elements':entries=[[r.lengths||r.displacement,'Differential edge components'],[r.volume,'Differential volume'],[r.areas,'Three separate positive-coordinate face areas']];break;
-case 'gradient':entries=[[r.value,'Scalar T at selected point'],[r.gradient,'∇T · i, j, k'],[norm(r.gradient),'Maximum unit-direction derivative'],[r.directional,'Derivative along chosen xy heading']];break;
+case 'overview':case 'vectors':case 'components':entries=[[r.A,'Components of A'],[r.magnitude,'|A|'],[r.unit,'Unit vector along A']];break;
+case 'addition':entries=[[r.A,'Components of A'],[r.sum,'A + B'],[r.scaled,'αA'],[r.magnitude,'|A|']];break;
+case 'dot':entries=[[r.dot,'A · B (scalar)'],[r.angle,'Angle (degrees)'],[norm(r.B)?r.dot/norm(r.B):null,'Signed projection of A along B']];break;
+case 'cross':entries=[[r.cross,'Components of A × B'],[norm(r.cross),'Parallelogram area'],[dot(r.cross,r.A),'(A × B) · A'],[dot(r.cross,r.B),'(A × B) · B']];break;
+case 'direction':case 'position':entries=[[r.position,'Position of P from chosen origin'],[r.displacement,'P → Q displacement'],[r.distance,'Distance |Q − P|'],[r.radial,'Radial unit vector']];break;
+case 'cube':entries=[[r.A,'First oriented diagonal'],[r.B,'Second oriented diagonal'],[r.angle,'Angle (degrees)'],[r.supplement,'Supplement (degrees)']];break;
+case 'elements':case 'spherical-elements':case 'cylindrical-elements':entries=[[r.lengths||r.displacement,'Differential edge components'],[r.volume,'Differential volume'],[r.areas,'Areas of the three faces']];break;
+case 'gradient':entries=[[r.value,'Scalar T at selected point'],[r.gradient,'Gradient'],[norm(r.gradient),'Maximum unit-direction derivative'],[r.directional,'Derivative along chosen xy heading']];break;
 case 'divergence':case 'curl':case 'classification':entries=[[r.field,'F at P = (1,1,1)'],[r.divergence,'∇ · F = 2a + c'],[r.curl,'∇ × F = (0,0,2b)'],[r.divergence===0?'Yes':'No','Solenoidal in this smooth family']];break;
 case 'identities':entries=[[r.div,'∇·V'],[r.gradDiv,'∇(∇ · V)'],[r.lapV,'∇²V (Cartesian components)'],[r.curlCurl,'∇ × (∇ × V)'],[r.divCurl,'∇ · (∇ × V)']];break;
 case 'gradient-theorem':entries=[[r.delta,'T(end) − T(start)'],[r.straight,'∫ ∇T · dl · straight path'],[r.bent,'∫ ∇T · dl · bent path']];break;

@@ -1,4 +1,4 @@
-import {evaluate,norm} from './math.js?v=vector-2';
+import {evaluate,norm} from './math.js?v=editorial-3';
 
 // Each trace varies a single independent coordinate. Other controls stay fixed.
 const length=['ax','|A|',r=>r.magnitude];

@@ -34,3 +34,13 @@ Paths are relative to the repository root. G denotes Griffiths, Introduction to 
 | 33–33 / cylindrical-elements | lessons/electromagnetic-theory/vector-analysis/response.js | Arc factor easy to miss | Narrow ring and volume sweep | G §1.4.2 | Render, preset, slider limits, quiz | Local pass |
 | 34–35 / classification | lessons/electromagnetic-theory/vector-analysis/math.js | Uniformity and curl-free conditions easily confused | Separate irrotational result and nonuniform harmonic example | G §1.6.1–2 | Render, preset, slider limits, quiz | Local pass |
 | 36–36 / summary | lessons/electromagnetic-theory/vector-analysis/visuals.js | Closing diagram was a static list | Unit-area triangular pulse and second moment | G §1.5.1–3 | Render, preset, slider limits, quiz | Local pass |
+| 1–36 | lessons/electromagnetic-theory/vector-analysis/reading.js | Image text could not reflow | Edited reading edition with mathematical typesetting and original slides | Ahmed, pp. 1–36 | Chrome | Local pass |
+| 1–36 | lessons/electromagnetic-theory/vector-analysis/studio.css | Inconsistent text size | STIX Two Text for reading and Source Sans 3 for controls | Reader typography | Chrome | Local pass |
+| 1–36 | lessons/electromagnetic-theory/vector-analysis/app.js | Duplicate navigation and inconsistent equation labels | One contents menu, accessible slider values, text and slide switch, MathML | Lecture and Griffiths 4e | Chrome | Local pass |
+| 1–36 | lessons/electromagnetic-theory/vector-analysis/content.js | Repetitive language and incorrect p. 9 synchronization | Single question per section and corrected cross-product navigation | Griffiths §1.1.2 | Chrome | Local pass |
+| 1–36 | lessons/electromagnetic-theory/vector-analysis/seminar.js | Uneven terminology | Revised explanations and examples | Griffiths Ch. 1 | Chrome | Local pass |
+| 1–36 | lessons/electromagnetic-theory/vector-analysis/visuals.js | Overlapping component labels | Separate color key and larger text | Cartesian basis | Chrome | Local pass |
+| 1–36 | lessons/electromagnetic-theory/vector-analysis/math.js | Inconsistent labels | Consistent measurement names | Vector notation | Chrome | Local pass |
+| 1–36 | lessons/electromagnetic-theory/vector-analysis/response.js | Stale module version | Use revised math labels | Plot display | Chrome | Local pass |
+| 1–36 | lessons/electromagnetic-theory/vector-analysis/index.html | Cached entry point | Load revised reader assets | Reader loading | Chrome | Local pass |
+| 1–36 | study-focus.js | Duplicate prompt source | Use the lecture’s own section questions | Reader navigation | Chrome | Local pass |

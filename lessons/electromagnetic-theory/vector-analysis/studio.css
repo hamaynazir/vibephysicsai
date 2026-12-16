@@ -21,14 +21,14 @@ header a {color:#80ede5}
 .workspace>* {min-width:0}
 #app .companion {padding:clamp(14px,2vw,32px);background:var(--bg);scrollbar-gutter:stable}
 #app .companion>* {max-width:990px;margin-inline:auto}
-#app .companion h1 {font:680 clamp(25px,2.3vw,42px)/1.1 var(--ui-sans);letter-spacing:-.033em;margin-block:0 8px}
+#app .companion h1 {font:550 clamp(30px,2.6vw,44px)/1.13 var(--ui-serif);letter-spacing:-.023em;margin-block:0 8px}
 #app .study-intro {margin:0 0 12px;color:var(--muted);font-size:16px}
 #app button,#app select {border-radius:9px;transition:background .16s,border-color .16s}
 #app button:hover {border-color:var(--accent);color:var(--accent)}
 #app .dock,#app .labbar {display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-block:9px}
 #app .dock button,#app .labbar button,#level {font:600 14px var(--ui-sans);padding:7px 12px;min-height:36px}
 #app #level {border:1px solid var(--line);background:var(--soft);color:var(--text)}
-#app #preset,#app #forward {color:white;background:linear-gradient(110deg,#1752b1,#5639ac);border:0}
+#app #preset,#app #forward {color:white;background:#164e86;border:0}
 #score {margin-left:auto;color:var(--aqua);font-size:14px;font-weight:600}
 #app #stage {background:var(--soft);border:1px solid var(--line);border-radius:18px;overflow-x:auto;box-shadow:0 8px 24px #071a4310}
 #scene {display:block;max-height:460px;object-fit:contain}
@@ -50,8 +50,8 @@ header a {color:#80ede5}
 #tutorial p {margin:6px 0 16px}
 #tutorial details {padding:12px 0;border-top:1px solid var(--line)}
 #app summary {cursor:pointer;font-size:15px;color:var(--accent);font-weight:600}
-#tutorial .ref,#tutorial strong {color:var(--violet);font-weight:600}
-#tutorial strong {display:block;background:var(--soft);padding:13px;border-radius:10px}
+#tutorial .ref,#tutorial .recall {color:var(--violet);font-weight:600}
+#tutorial .recall {display:block;background:var(--soft);padding:13px;border-radius:10px}
 #sections-dialog a {font-size:16px;padding:11px}
 #sections-dialog a:hover {background:var(--soft)}
 #sections-dialog .formula {color:var(--text);font-size:18px;overflow-wrap:anywhere}
@@ -89,3 +89,71 @@ header a {color:#80ede5}
  #app #score {font-size:13px}
  #app .header-buttons button {min-width:31px}
 }
+
+/* Lecture typography and source front matter */
+#app {font-family:var(--ui-sans);font-size:16px;line-height:1.5}
+#app header strong {font-family:var(--ui-serif);font-size:22px;font-weight:550}
+#app #prompt-title {font-size:13px;font-weight:600;color:var(--aqua);letter-spacing:.065em;text-transform:uppercase;margin-bottom:5px}
+#app .study-intro>p {font-size:clamp(16px,1.25vw,19px);line-height:1.48;max-width:68ch}
+
+#app #level {background:var(--bg)}
+#app #score {color:var(--muted);font-weight:500}
+#app .labbar {padding-top:10px;border-top:1px solid var(--line)}
+#app #stage {border-radius:12px;box-shadow:none}
+#app #controls label {font-size:16px;font-weight:500}
+#app #controls output {display:block;font:600 18px/1.25 var(--ui-sans);color:var(--accent)}
+#app .scene-caption,#app .note,#app .idea-block p,#app .study-motion-status {font-size:15px;line-height:1.5}
+#app .feedback,#app #activity p,#app #activity button {font-size:16px;line-height:1.5}
+#app #tutorial {font-size:17px;line-height:1.6;max-width:72ch}
+#tutorial .intuition {font:400 21px/1.5 var(--ui-serif);color:var(--text)}
+#tutorial .ref {font-size:14px;font-weight:500;color:var(--muted)}
+#tutorial .recall {border-left:3px solid var(--aqua);font-weight:500;color:var(--text)}
+#app #tutorial h3 {font-weight:600;font-size:18px;margin-top:17px}
+#app summary {font-size:16px;line-height:1.45}
+#app #live {border-block:1px solid var(--line);margin-top:12px;padding:14px 0;color:var(--text);text-align:center;font:400 19px var(--ui-serif)}
+#app #reading {display:block;font:600 16px/1.5 var(--ui-sans);color:var(--aqua);margin-top:8px}
+#app .model-math {overflow-x:auto;overflow-wrap:normal;padding-block:4px}
+#app .model-math .katex {width:max-content;min-width:100%;padding:5px 0;overflow:visible}
+#app .model-math math {font-size:1.08em}
+#app #sections-dialog {max-width:740px}
+#app #sections-dialog h2 {font:550 32px var(--ui-serif)}
+#app #sections-dialog h3 {font:600 18px var(--ui-sans);margin:20px 0 3px}
+#app #sections-dialog a {font-size:17px}
+.reading-page:first-child {container-type:inline-size}
+.cover {aspect-ratio:16/9;background:#fbfaf6;color:#152d46;padding:5cqw 6cqw;display:flex;flex-direction:column;justify-content:space-between;border-top:0.85cqw solid #167670}
+.cover p,.cover footer {font:450 2.65cqw/1.35 var(--ui-sans);margin:0}
+.cover div>span {font:620 2.4cqw var(--ui-sans);color:#126962;letter-spacing:.045em}
+.cover h2 {font:500 8.2cqw/1.06 var(--ui-serif);letter-spacing:-.035em;margin:1.3cqw 0 2cqw}
+.cover div p {font-weight:600;font-size:3cqw}
+.cover p span {font-weight:400;color:#43586b;margin-left:1cqw;font-size:2.55cqw}
+.cover footer {border-top:1px solid #becbcc;padding-top:1.8cqw}
+#app .reading-page details {padding:8px 12px;background:var(--bg);color:var(--text)}
+#app .reading-page summary {font-size:14px;font-weight:500}
+@media(max-width:800px){
+ #app #level,#app .dock button,#app .labbar button {font-size:14px}
+ #app #level {max-width:118px}
+ #app #controls label {font-size:15px}
+ #app #score {width:100%}
+ #app #live {font-size:17px}
+ #app .scene-caption {font-size:14px}
+ #app #tutorial {font-size:16px}
+ #app .model-math math {font-size:1em}
+ #app header strong {font-size:17px}
+}
+
+#app .reading-text {padding:clamp(18px,2vw,36px);background:var(--bg);color:var(--text)}
+#app .reading-text>span {font:600 14px var(--ui-sans);color:var(--aqua)}
+#app .reading-text h2 {font:550 clamp(25px,2.2vw,35px)/1.16 var(--ui-serif);margin:10px 0 16px;letter-spacing:-.018em}
+#app .reading-text p {font:400 clamp(18px,1.35vw,22px)/1.55 var(--ui-serif);margin:0 0 12px}
+#app .reading-text p:last-child {margin:0}
+#app .reading-text .model-math {font-size:18px;color:var(--accent);margin:10px 0 18px}
+#app .reading-text .model-math:empty {display:none}
+#app .reading-page details {padding:10px 18px;border-top:1px solid var(--line)}
+#app .reading-page details[open] img {margin-top:10px}
+#app .slides-only :is(.reading-text,.cover,summary) {display:none}
+#app .slides-only .reading-page details {padding:0;border:0}
+#app .slides-only .reading-page details img {margin:0}
+#app .reading-page {border-radius:8px}
+#app .reading-strip {padding-bottom:80dvh}
+#app .pdf-toolbar button {font-size:14px;padding-inline:10px}
+#app .pdf-toolbar {font-size:14px}
