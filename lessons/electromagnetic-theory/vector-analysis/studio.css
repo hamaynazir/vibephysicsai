@@ -129,3 +129,20 @@ header a {color:#80ede5}
  #app .model-math math {font-size:1em}
  #app header strong {font-size:17px}
 }
+
+#model #stage.paired {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+#model #snapshot {width:100%;border-right:2px solid var(--line)}
+#model .paired .scene-caption {grid-column:1/-1}
+#model #instruments {margin:12px 0;font-size:16px}
+#model #observation {border-left:3px solid var(--aqua);padding:10px 16px;background:var(--soft);border-radius:0 10px 10px 0}
+#model #observation span {color:var(--aqua);font-weight:600}
+#model #observation strong {display:block;font:500 20px/1.45 var(--ui-serif);white-space:pre-wrap;overflow-wrap:anywhere}
+#model #observation p {margin:5px 0}
+#model #bench {margin:10px 0}
+#model #tuning {display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:10px 0}
+#model #tuning label {font-size:15px}
+#model #tuning input:not([type=checkbox]) {display:block;width:100%;min-height:34px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+#model #trials {display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#model #samples {max-height:180px;overflow:auto;overflow-wrap:anywhere}
+#model #stage:has(#snapshot:not([hidden]))::before {content:'Saved / Current';grid-column:1/-1;padding:6px 12px}
+@media(max-width:650px){#model #stage.paired {grid-template-columns:minmax(0,1fr)}}

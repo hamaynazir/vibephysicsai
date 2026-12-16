@@ -1,12 +1,13 @@
+import {feedback as explain,parameters,trials,spatial} from './experiment.js';
 import {formatFormula,mathMarkup} from '../../../formula-notation.js';
 import {plotResponse} from './response.js?v=3';
 import {lessons} from './seminar.js?v=3';
 let pinned=null;
 import {createScrollReader} from '../../../scrolling-reader.js';
 import {installLectureReview} from '../../../lecture-review.js?v=math-1';
-import {lesson,sections,pageSections,defaults,guide,challenges,sources,sectionDefaults} from './content.js?v=editorial-3';
-import {metricEntries} from './math.js?v=editorial-3';
-import {draw,moving} from './visuals.js?v=editorial-3';
+import {lesson,sections,pageSections,defaults,guide,challenges,sources,sectionDefaults} from './content.js?v=lab5';
+import {metricEntries} from './math.js?v=lab5';
+import {draw,moving} from './visuals.js?v=lab5';
 import {StudyMotion} from '../../../study-motion.js?v=speed-4';
 import {installReaderNavigation} from '../../../reader-navigation.js?v=materials-3';
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>n===null?'Not defined':typeof n==='number'?Number(n.toPrecision(5)).toString():String(n);
@@ -18,6 +19,7 @@ $('#app').innerHTML=`<a class="skip" href="#companion">Skip to interactive lesso
 installReaderNavigation($('.visual-navigation'));
 const motion=new StudyMotion($('#stage'),()=>redraw());
 let dragging=null;
+let savedFrame=null;
 const scene=$('#scene');
 function fieldPoint(event){
  const box=scene.getBoundingClientRect();
@@ -25,20 +27,43 @@ function fieldPoint(event){
  return [(event.clientX-box.left-box.width/2)/scale/46,(2-(event.clientY-box.top-box.height/2)/scale)/46];
 }
 scene.onpointerdown=e=>{
- if(current.id==='gradient-theorem'){
+ if(current.id==='gradient'){
+  dragging={keys:['x','y'],limit:3};
+ }else if(current.id==='gradient-theorem'){
   const [x,y]=fieldPoint(e);
   const near=(a,b)=>Math.hypot((x-a)*46,(y-b)*46);
   const endDistance=near(state.x,state.y),bendDistance=near(state.bendX,state.bendY);
   if(Math.min(endDistance,bendDistance)>36)return;
   dragging={keys:endDistance<bendDistance?['x','y']:['bendX','bendY']};
- }else if(!rotatable())return;else dragging={x:e.clientX,y:e.clientY};
+ }else if(!rotatable())return;
+ else {
+  const [x,y]=fieldPoint(e);
+  const hit=scene.handles?.find(h=>Math.hypot(h.x-380-x*46,h.y-222+y*46)<24);
+  dragging={x:e.clientX,y:e.clientY,hit};
+ }
  scene.setPointerCapture(e.pointerId);motion.clock.paused=true;motion.changed();
 };
 scene.onpointermove=e=>{
  if(!dragging)return;
+ if(dragging.hit){
+  const {keys,initial,k,yaw,pitch}=dragging.hit;
+  const rect=scene.getBoundingClientRect();
+  const pixels=k*Math.min(rect.width/760,rect.height/440);
+  const dx=(e.clientX-dragging.x)/pixels,dy=(dragging.y-e.clientY)/pixels;
+  const along=Math.abs(Math.sin(pitch))>.55;
+  const lateral=along?dy/Math.sin(pitch):0;
+  const delta=[dx*Math.cos(yaw)-lateral*Math.sin(yaw),dx*Math.sin(yaw)+lateral*Math.cos(yaw),along?0:dy/Math.cos(pitch)];
+  keys.forEach((key,i)=>{
+   const input=$('#control-'+key);
+   input.value=initial[i]+delta[i];
+   state[key]=+input.value;
+   refreshSlider(key);
+  });
+  metrics();return;
+ }
  if(dragging.keys){
   fieldPoint(e).forEach((v,i)=>{
-   const key=dragging.keys[i];state[key]=Math.round(10*Math.max(-2,Math.min(2,v)))/10;
+   const key=dragging.keys[i];state[key]=Math.round(10*Math.max(-(dragging.limit||2),Math.min(dragging.limit||2,v)))/10;
    $('#control-'+key).value=state[key];refreshSlider(key);
   });metrics();return;
  }
@@ -55,7 +80,7 @@ installLectureReview(sections, topic => memory.records['quiz:'+topic.id]?.correc
   (topic, correct) => record('quiz:'+topic.id, correct));
 function entries(){return metricEntries(current.mode,state);}
 function metrics(){$('#metrics').innerHTML=entries().map(([value,label])=>`<div class="metric"><strong>${esc(fmt(value))}</strong><span>${label}</span></div>`).join('');updateLive();redraw();}
-function selectSection(id){pinned=null;states.set(current.id,{...state});current=sections.find(s=>s.id===id)||sections[0];state=states.get(id)||{...defaults,...sectionDefaults[id]};$('#visual-section').value=current.id;$('#section-label').textContent=current.title;$('#title').textContent=current.title.replace(/^\d+\. /,'');$('#description').textContent=current.description;displayEquation($('#formula'),current);$('#visual-previous').disabled=current===sections[0];$('#visual-next').disabled=current===sections.at(-1);$('#controls').innerHTML=current.controls.map(c=>`<label>${esc(c.label)}<output id="output-${c.key}" for="control-${c.key}">${sliderText(c.key,state[c.key])}</output><input id="control-${c.key}" aria-valuetext="${sliderText(c.key,state[c.key])}" data-key="${c.key}" type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${state[c.key]}"></label>`).join('');$('#model-notes').innerHTML=current.ideas.map(([a,b])=>`<div class="idea-block"><h3>${a}</h3><p>${b}</p></div>`).join('');motion.configure(current.id,moving.has(current.id),'The markers trace the construction.');motion.restart();teach();metrics();$('.companion').scrollTop=0;renderMode();}
+function selectSection(id){pinned=null;savedFrame=null;dragging=null;states.set(current.id,{...state});current=sections.find(s=>s.id===id)||sections[0];state=states.get(id)||{...defaults,...sectionDefaults[id]};$('#visual-section').value=current.id;$('#section-label').textContent=current.title;$('#title').textContent=current.title.replace(/^\d+\. /,'');$('#description').textContent=current.description;displayEquation($('#formula'),current);$('#visual-previous').disabled=current===sections[0];$('#visual-next').disabled=current===sections.at(-1);$('#controls').innerHTML=current.controls.map(c=>`<label>${esc(c.label)}<output id="output-${c.key}" for="control-${c.key}">${sliderText(c.key,state[c.key])}</output><input id="control-${c.key}" aria-valuetext="${sliderText(c.key,state[c.key])}" data-key="${c.key}" type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${state[c.key]}"></label>`).join('');$('#model-notes').innerHTML=current.ideas.map(([a,b])=>`<div class="idea-block"><h3>${a}</h3><p>${b}</p></div>`).join('');motion.configure(current.id,moving.has(current.id),'The markers trace the construction.');motion.restart();teach();metrics();$('.companion').scrollTop=0;renderMode();}
 function updateHash(){history.replaceState(null,'',`#page=${page}&topic=${current.id}`);}
 function go(id){
  if($('.mobile-tabs').offsetWidth && $('.workspace').dataset.panel==='manual'){
@@ -99,6 +124,22 @@ function frame(now){if(!motion.active||motion.clock.paused){requestAnimationFram
 // Guided exploration shares the same state as the reader and exercise modes.
 function installStudio(){
  const panel = $('#model');
+ $('#stage').insertAdjacentHTML('afterend',`
+  <section id="instruments">
+   <div id="observation" aria-live="polite"></div>
+   <details id="bench"><summary>Precision controls and experiments</summary>
+    <div id="trials"></div><div id="tuning"></div>
+    <button id="sample">Record reading</button> <button id="erase">Clear readings</button>
+    <ol id="samples"></ol>
+   </details>
+  </section>`);
+ $('#stage').insertAdjacentHTML('afterbegin','<img id="snapshot" alt="Saved diagram" hidden>');
+ $('#sample').onclick=()=>{
+  const item=document.createElement('li');
+  item.textContent=allInputs().map(c=>c.key+'='+fmt(state[c.key])).join(', ')+' → '+$('#observation strong').textContent;
+  $('#samples').append(item);
+ };
+ $('#erase').onclick=()=>$('#samples').replaceChildren();
  panel.insertAdjacentHTML('beforebegin', `
   <div class="dock">
 
@@ -137,6 +178,7 @@ function installStudio(){
  $('#rotate').onclick=()=>{state.viewYaw=(state.viewYaw??-30)+30;redraw();};
  $('#pin').onclick=()=>{
   pinned=pinned?null:entries();
+  savedFrame=pinned?scene.toDataURL():null;
   metrics();
  };
  $('#forward').onclick=()=>go((sections[sections.indexOf(current)+1]||sections[0]).id);
@@ -176,6 +218,10 @@ function openIndex(formulas){
 }
 function applyState(next){
  state=next;
+ for(const [key,,value] of parameters(current.id))state[key]??=value;
+ state.zoom??=1;
+ $('#grid').checked=!state.hideGrid;
+ $('#labels').checked=!state.hideLabels;
  for(const {key} of current.controls){
   $('#control-'+key).value=state[key];
   refreshSlider(key);
@@ -191,6 +237,7 @@ function progress(){
  $('#score').textContent=count+'/24 concepts · '+done+'/16 calculations';
 }
 function teach(){
+ configureBench();
  const [ref,preset,,intuition,example,extension,memoryTip]=lessons[current.id];
  const level=$('#level').value;
  const pageReference=current.id==='cross'?'pp. 6, 9':current.page===current.end?'p. '+current.page:'pp. '+current.page+'–'+current.end;
@@ -200,16 +247,16 @@ function teach(){
  $('#scene').dataset.view=rotatable()?'orbit':'plane';
  $('#forward').textContent=current===sections.at(-1)?'Back to overview':'Next topic →';
  $('#rotate').hidden=!rotatable();
- $('#scene').style.touchAction=rotatable()||current.id==='gradient-theorem'?'none':'pan-y';
+ $('#scene').style.touchAction=rotatable()||current.id.startsWith('gradient')?'none':'pan-y';
  const captions={
+  summary:'Violet marks the integral inside the selected interval. The vertical scale expands above 2 m⁻¹. Compare peak values using the axis labels.',
   gradient:'Deeper teal indicates a higher temperature. The gold arrow shows the chosen direction and the violet arrow shows the horizontal gradient.',
   gauss:'In this equatorial slice, violet arrows point outward and teal arrows show the field.',
   stokes:'Teal arrows follow F. The gold marker follows the chosen path. Change the normal to reverse the path.',
   'gradient-theorem':'Drag End or Bend. Gold follows the direct path. Violet follows the detour.',
-  summary:'The vertical scale adjusts to the peak. Use the numerical values to compare heights.',
   identities:'Subtract the second row from the first, one component at a time.'
  };
- $('.scene-caption').textContent=captions[current.id]||(rotatable()?'Drag to rotate the view. Use the values below to compare lengths and angles.':'Teal arrows show the xy field at z = 0 with compressed lengths. Violet markers illustrate spreading and rotation.');
+ $('.scene-caption').textContent=captions[current.id]||(rotatable()&&!['overview','vectors','components','dot','addition','cross','direction','position','coordinates'].includes(current.id)?'Drag to rotate the view. Use Scale in the precision controls to zoom.':rotatable()?'Drag the background to rotate. Drag a marked tip to adjust its components. The values below use true 3D lengths.':'Teal arrows show the xy field at z = 0 with compressed lengths. Violet markers illustrate spreading and rotation.');
  $('#tutorial').innerHTML=`
   <p class="ref">Lecture ${pageReference} · Griffiths, 4th ed., §${ref}</p>
   <p class="intuition">${intuition}</p>
@@ -220,9 +267,20 @@ function teach(){
  progress();
 }
 function rotatable(){
- return !['gradient','divergence','curl','classification','gradient-theorem','gauss','stokes','identities','summary'].includes(current.id);
+ return spatial.includes(current.id);
 }
 function updateLive(){
+ const [name,value,why]=explain(current.id,state);
+ $('#observation').innerHTML='<span>'+name+'</span><strong>'+value+'</strong><p>'+why+'</p>';
+ const picture=$('#snapshot');
+ picture.hidden=!savedFrame;
+ if(savedFrame&&picture.src!==savedFrame)picture.src=savedFrame;
+ $('#stage').classList.toggle('paired',!!savedFrame);
+ for(const input of document.querySelectorAll('#tuning input[data-param]')){
+  if(document.activeElement!==input)input.value=state[input.dataset.param];
+  if(input.type==='range')input.parentElement.firstChild.textContent=input.dataset.label+' '+fmt(state[input.dataset.param]);
+ }
+
  plotResponse($('#response'),current,state);
  const rows=entries();
  const output=$('#reading');
@@ -231,8 +289,8 @@ function updateLive(){
   classification:1,identities:3,gauss:2,stokes:2,coordinates:2,summary:0,elements:1,
   'spherical-elements':1,'cylindrical-elements':1,cube:2,direction:1,position:4
  };
- const [value,label]=rows[metricIndex[current.id]??0];
- output.textContent=label+' = '+value;
+ const [readingValue,label]=rows[metricIndex[current.id]??0];
+ output.textContent=label+' = '+readingValue;
  $('#pin').textContent=pinned?'Clear comparison':'Compare';
  $('#pin').setAttribute('aria-pressed',String(Boolean(pinned)));
  if(pinned)$('#metrics').querySelectorAll('.metric').forEach((el,i)=>{
@@ -268,4 +326,56 @@ function refreshSlider(key){
  const text=sliderText(key,state[key]);
  $('#output-'+key).textContent=text;
  $('#control-'+key).setAttribute('aria-valuetext',text);
+}
+
+function allInputs(){
+ const extra=parameters(current.id).map(([key,label,value,min,max,step])=>({key,label,value,min,max,step}));
+ if(rotatable())extra.push({key:'zoom',label:'Scale',value:1,min:.5,max:1.05,step:.05});
+ return [...current.controls,...extra];
+}
+function configureBench(){
+ const trialsBox=$('#trials');
+ trialsBox.replaceChildren();
+ for(const [label,values] of trials(current.id)){
+  const button=document.createElement('button');
+  button.textContent=label;
+  button.onclick=()=>applyState({...state,...values});
+  trialsBox.append(button);
+ }
+ const tuning=$('#tuning');
+ tuning.replaceChildren();
+ for(const {key,label,value,min,max,step} of allInputs()){
+  state[key]??=value;
+  const field=document.createElement('label');
+  field.textContent=label;
+  const input=document.createElement('input');
+  const primary=$('#control-'+key);
+  Object.assign(input,{type:primary?'number':'range',min,max,step,value:state[key]});
+  input.dataset.param=key;input.dataset.label=label;
+  input.oninput=()=>{
+   if(!input.validity.valid||input.value==='')return;
+   state[key]=+input.value;
+   if(primary){
+    primary.value=input.value;
+    primary.dispatchEvent(new Event('input',{bubbles:true}));
+   }else{
+    field.firstChild.textContent=label+' '+fmt(state[key]);
+    metrics();
+   }
+  };
+  input.onblur=()=>input.value=state[key];
+  if(!primary)field.firstChild.textContent=label+' '+fmt(state[key]);
+  field.append(input);
+  tuning.append(field);
+ }
+ for(const id of ['grid','labels']){
+  const field=document.createElement('label');
+  const input=document.createElement('input');
+  const key=id==='grid'?'hideGrid':'hideLabels';
+  Object.assign(input,{id,type:'checkbox',checked:!state[key]});
+  input.onchange=()=>{state[key]=!input.checked;redraw();};
+  field.append(input,id==='grid'?' Grid':' Labels');
+  tuning.append(field);
+ }
+ if($('#samples').dataset.topic!==current.id){$('#samples').replaceChildren();$('#samples').dataset.topic=current.id;}
 }
