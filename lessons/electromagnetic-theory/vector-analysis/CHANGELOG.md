@@ -44,3 +44,4 @@ Paths are relative to the repository root. G denotes Griffiths, Introduction to 
 | 1–36 | lessons/electromagnetic-theory/vector-analysis/response.js | Stale module version | Use revised math labels | Plot display | Chrome | Local pass |
 | 1–36 | lessons/electromagnetic-theory/vector-analysis/index.html | Cached entry point | Load revised reader assets | Reader loading | Chrome | Local pass |
 | 1–36 | study-focus.js | Duplicate prompt source | Use the lecture’s own section questions | Reader navigation | Chrome | Local pass |
+| 1–36 | lessons/electromagnetic-theory/vector-analysis/app.js | Edited text replaced the original slide view | Restored the original slide reader and removed the reading edition | Original lecture | PDF and 36 images matched backup | Restored |

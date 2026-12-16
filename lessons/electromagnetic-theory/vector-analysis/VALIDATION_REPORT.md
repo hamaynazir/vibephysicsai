@@ -21,6 +21,6 @@ The plots sample the same model functions used by the numerical readouts. The cu
 
 The source slides retain original typesetting and wording. Extracted transcripts can lose mathematical notation. Browser checks cover the specified cases and cannot establish exhaustive mathematical correctness, real-device touch behavior, screen-reader compatibility or cross-browser parity. Production deployment is tracked separately by the GitHub Pages workflow.
 
-## Reading edition
+## Original lecture reader
 
-The text view pairs a title page and 35 edited entries with the corresponding original slides. Chrome rendered all 24 sections of the formula index. The mobile checks included 320 and 390 CSS pixels. The first narrow-screen pass identified long expressions on pages 19, 27 and 29. The revised edition separates terms across lines. Original slide images retain the source typography. Choose Slides to see the complete source or expand an individual original slide.
+The PDF and all 36 slide images match the pre-edit backup byte for byte. The original images appear directly in the reader. The simulation panel contains the revised explanations and typeset equations.
