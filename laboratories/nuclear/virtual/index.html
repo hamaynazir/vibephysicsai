@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nuclear Virtual Lab · Vibe Physics AI</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../../../vendor/three.module.js"}}</script></head>
+<body>
+<header><div class="shell head">
+<a class="brand" href="../../../#laboratories" aria-label="Back to fourth-year laboratories"><svg viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.1"><ellipse cx="20" cy="20" rx="18" ry="7" transform="rotate(35 20 20)"/><ellipse cx="20" cy="20" rx="18" ry="7" transform="rotate(-35 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg><b>Vibe Physics <em>AI</em></b></a>
+<span class="division">Nuclear Virtual Lab</span>
+<div class="spacer"></div><a id="manual" target="_blank"></a><button id="files"></button><button id="tutor" class="soft"></button>
+</div></header>
+<main class="shell">
+<nav id="nav" aria-label="Experiments"></nav>
+<section id="title"><div><small id="number"></small><h1></h1></div><div class="spacer"></div><button id="guide"></button><button id="reset" class="icon"></button></section>
+<div id="work">
+<div class="rig"><section class="scene">
+<div id="stage"></div><div class="sceneBar"><span id="status"></span><span id="dragHint">Drag source to reposition</span><div id="views" class="seg"></div></div>
+<div id="screen" hidden></div>
+<div class="sceneFoot"><button id="equip"></button><span class="spacer"></span><div class="tools"></div></div>
+</section><div id="station" role="group" aria-label="Instrument controls"></div><div id="geometryPanel"></div></div>
+<aside><div class="row"><h2 id="controlsTitle">Acquisition</h2><span class="spacer"></span><div class="seg" id="learningMode"></div></div>
+<div id="controls"></div><div id="actions"></div><progress value="0" max="1" hidden></progress></aside>
+</div>
+<section id="results"><div id="tabs" class="row"></div><div id="data"></div></section>
+<footer>University of Sulaimani · Fourth-year nuclear physics <span>Software simulation only</span></footer>
+</main>
+<dialog><div class="row"><h2 id="modalTitle"></h2><span class="spacer"></span><button id="close" class="icon"></button></div><div id="modal"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script></body></html>

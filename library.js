@@ -2,6 +2,7 @@ import {subjects,laboratories,collections,allLessons,lessonPosition,lessonURL,se
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+ bench:'<rect x="3" y="5" width="30" height="22" rx="3"/><path d="M6 18h5l3-8 5 13 3-8 2 3h6M18 27v5m-8 0h16"/>',
  materials:'<path d="m6 11 12-7 12 7v14l-12 7-12-7Z M6 11l12 7 12-7 M18 18v14 M12 7.5l12 7v14 M24 7.5l-12 7v14"/>',
  laser:'<path d="M3 13h9v10H3z M12 18h16 M26 14l5 4-5 4 M16 10l-3-4 M19 8V3 M23 10l3-4 M16 26l-3 4 M20 27v6 M24 25l4 5"/><path d="M5 16h4 M5 20h4"/>',
  crystal:'<path d="m18 3 13 8v15l-13 8-13-8V11Z M5 11l13 8 13-8 M18 19v15"/><circle cx="18" cy="3" r="1.5"/><circle cx="5" cy="11" r="1.5"/><circle cx="31" cy="11" r="1.5"/><circle cx="18" cy="19" r="1.5"/><circle cx="5" cy="26" r="1.5"/><circle cx="31" cy="26" r="1.5"/><circle cx="18" cy="34" r="1.5"/>',
@@ -24,7 +25,7 @@ function renderContinue(){
  $('#header-resume').hidden=!resume;$('#header-resume').href=url;$('#header-resume').dataset.openLesson=recent.id;
  const scopedSubjects=subjects.filter(s=>currentYear.subjectIds.includes(s.id)),chapterCount=scopedSubjects.reduce((sum,s)=>sum+s.lessons.length,0);
  $('#collection-count').textContent=`${scopedSubjects.length} subjects · ${chapterCount} chapters ready`;
- $('#fourth-year .year-count').textContent=`${scopedSubjects.length} subjects · ${laboratories.filter(l=>currentYear.laboratoryIds.includes(l.id)).length} laboratories`;
+ $('#fourth-year .year-count').textContent=`${scopedSubjects.length} subjects · ${laboratories.filter(l=>currentYear.laboratoryIds.includes(l.id)).length} manuals · 1 virtual lab`;
 }
 function renderSubject(subject){
  const hasLessons=subject.lessons.length>0;
@@ -65,12 +66,24 @@ $('#clear-search').onclick=()=>{$('#subject-search').value='';readyOnly=false;re
 document.addEventListener('click',event=>{const link=event.target.closest('[data-open-lesson]');if(link)try{localStorage.setItem('study-library-last-lesson',link.dataset.openLesson)}catch{}});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('#year-view').hidden){e.preventDefault();$('#subject-search').focus();}});
 window.addEventListener('hashchange',route);window.addEventListener('pageshow',()=>{renderContinue();const subject=subjects.find(s=>s.id===new URLSearchParams(location.hash.slice(1)).get('subject'));if(subject)renderSubject(subject)});window.addEventListener('storage',()=>{renderContinue();route()});
+function virtualLabCard(lab){
+ const url='laboratories/nuclear/virtual/';
+ const mark=icon({icon:'bench',accent:'#195bb9',tint:'#ebf3ff'});
+ const links=lab.experiments.map((e,j)=>`<li><a href="${url}#${j+1}">${esc(e.title)}</a></li>`).join('');
+ return `<article class="laboratory-card virtual-lab" data-laboratory="nuclear-virtual">
+  <div class="card-top">${mark}<span class="card-index">3D SIMULATION</span></div>
+  <h3><a href="${url}">Nuclear Virtual Lab</a></h3>
+  <p>Move sources, adjust detectors and collect simulated measurements on six interactive 3D benches.</p>
+  <details><summary>Choose an experiment</summary><ol>${links}</ol></details>
+  <div class="card-footer"><span>6 simulations · CSV and report export</span><a class="laboratory-open" href="${url}">Open virtual lab →</a></div>
+ </article>`;
+}
 function renderLaboratories(){
- $('#laboratories-grid').innerHTML=laboratories.filter(lab=>currentYear.laboratoryIds.includes(lab.id)).map((lab,i)=>`<article class="laboratory-card" data-laboratory="${lab.id}"><div class="card-top">${icon(lab)}<span class="card-index">LAB ${String(i+1).padStart(2,'0')}</span></div><h3>${esc(lab.title)}</h3><p>${esc(lab.description)}</p><details><summary>Explore the six experiments</summary><ol>${lab.experiments.map(e=>`<li><a href="${lab.reader}#page=${e.pages[0]}&experiment=${e.id}">${esc(e.title)}</a></li>`).join('')}</ol></details><div class="card-footer"><span>${lab.pages} original manual pages · ${lab.experiments.length} experiments</span><a class="laboratory-open" href="${lab.reader}">Open laboratory →</a></div></article>`).join('');
+ $('#laboratories-grid').innerHTML=laboratories.filter(lab=>currentYear.laboratoryIds.includes(lab.id)).map((lab,i)=>`<article class="laboratory-card" data-laboratory="${lab.id}"><div class="card-top">${icon(lab)}<span class="card-index">LAB ${String(i+1).padStart(2,'0')}</span></div><h3>${esc(lab.title)}</h3><p>${esc(lab.description)}</p><details><summary>Explore the six experiments</summary><ol>${lab.experiments.map(e=>`<li><a href="${lab.reader}#page=${e.pages[0]}&experiment=${e.id}">${esc(e.title)}</a></li>`).join('')}</ol></details><div class="card-footer"><span>${lab.pages} original manual pages · ${lab.experiments.length} experiments</span><a class="laboratory-open" href="${lab.reader}">Open laboratory →</a></div></article>${lab.id==='nuclear-laboratory'?virtualLabCard(lab):''}`).join('');
 }
 function renderCollections(){
  $('#collection-cards').innerHTML=collections.map(c=>`<article class="collection-card"><a href="#${esc(c.id)}" aria-label="Open ${esc(c.title)}"><span class="university-logo"><img src="assets/uos-logo.png" alt="University of Sulaimani logo" width="100" height="100"></span><span class="eyebrow">STUDY COLLECTION</span><h3>${esc(c.title)}</h3><p>${esc(c.description)}</p><span class="card-footer"><span>${c.years.length} year available</span><span aria-hidden="true">→</span></span></a></article>`).join('');
- $('#year-cards').innerHTML=collections[0].years.map(y=>`<article class="collection-card year-card"><a href="#${esc(y.id)}" aria-label="Open ${esc(y.title)}"><span class="year-emblem" aria-hidden="true">04</span><span class="eyebrow">UNDERGRADUATE</span><h3>${esc(y.title)}</h3><p>${y.subjectIds.length} subjects · ${y.laboratoryIds.length} laboratories</p><span class="card-footer"><span>Explore subjects &amp; experiments</span><span aria-hidden="true">→</span></span></a></article>`).join('');
+ $('#year-cards').innerHTML=collections[0].years.map(y=>`<article class="collection-card year-card"><a href="#${esc(y.id)}" aria-label="Open ${esc(y.title)}"><span class="year-emblem" aria-hidden="true">04</span><span class="eyebrow">UNDERGRADUATE</span><h3>${esc(y.title)}</h3><p>${y.subjectIds.length} subjects · ${y.laboratoryIds.length} manuals · 1 virtual lab</p><span class="card-footer"><span>Explore subjects &amp; experiments</span><span aria-hidden="true">→</span></span></a></article>`).join('');
 }
 renderCollections();renderCards();renderLaboratories();route();
 function drawWavePreview() {

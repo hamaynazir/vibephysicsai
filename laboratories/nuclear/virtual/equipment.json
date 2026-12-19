@@ -1,0 +1,179 @@
+[
+  {
+    "name": "Gamma detector",
+    "article": "09101-00",
+    "manufacturer": "PHYWE",
+    "dimensions": "38 × 50.8 mm crystal, 0.4 mm Al envelope",
+    "characteristics": "Thallium-doped NaI and shielded PMT, 600–1100 V. Catalogue composition line conflicts with its description.",
+    "model": "NaI(Tl) per manual and catalogue prose. Relative gain model only.",
+    "url": "https://www.phywe.com/physics/modern-physics/quantum-physics/gamma-detector_1676_2607/",
+    "verification": "Catalogue checked. University identity and exterior dimensions of the 3D replica are unconfirmed.",
+    "photo": "https://phywe-itemservice.s3.eu-central-1.amazonaws.com/sites/DMS-Phywe/PROD/de-DE/item/phy_itemtestinstruction/P2/P2524215/P2524215_en.pdf#page=7"
+  },
+  {
+    "name": "GM counter",
+    "article": "13609-99",
+    "manufacturer": "PHYWE",
+    "dimensions": "230 × 105 × 50 mm housing",
+    "characteristics": "Four LED digits, BNC 300–700 V tube connection, TTL input, gates 1/10/60/100/300 s.",
+    "model": "The sloping console and key arrangement follow the operating instructions. The catalogue describes a four-digit LED. Virtual displays add digits, flexible timing and experiment-specific readouts.",
+    "url": "https://www.phywe.com/equipment-accessories/measurement-devices/radioactivity-counter-tubes/phywe-geiger-mueller-counter_2146_3077/",
+    "verification": "Catalogue checked. University identity and exterior dimensions of the 3D replica are unconfirmed.",
+    "photo": "https://phywe-itemservice.s3.eu-central-1.amazonaws.com/sites/DMS-Phywe/PROD/de-DE/item/phy_operatingmanuals/13/13609-99/1360699e.pdf#page=1"
+  },
+  {
+    "name": "GM tube B",
+    "article": "09005-00",
+    "manufacturer": "PHYWE",
+    "dimensions": "22 mm housing, 15 mm tube diameter, 76 mm tube length",
+    "characteristics": "Mica 2–3 mg/cm², BNC lead 500 mm, 500 V, approximately 100 µs and 15 counts/min background.",
+    "model": "Reference preset uses 100 µs and 0.25 cps. Window radius remains an independent assumption.",
+    "url": "https://www.phywe.com/physics/modern-physics/quantum-physics/geiger-mueller-counter-tube-type-b-bnc-cable-50-cm_1561_2492/",
+    "verification": "Catalogue checked. University identity and exterior dimensions of the 3D replica are unconfirmed.",
+    "photo": "https://phywe-itemservice.s3.eu-central-1.amazonaws.com/sites/DMS-Phywe/PROD/de-DE/item/phy_operatingmanuals/09/09005-00/0900500E.PDF#page=1"
+  },
+  {
+    "name": "Multichannel analyser",
+    "article": "13727-99",
+    "manufacturer": "PHYWE",
+    "dimensions": "90 × 140 × 130 mm (H/W/D)",
+    "characteristics": "Up to 4096 channels, 12 bit, 60 µs lag, 4 V maximum pulse height, USB and analog outputs.",
+    "model": "Optional idealized 256-bin comparison, scaled 0–4 V. No digitizer lag simulation.",
+    "url": "https://www.phywe.com/physics/modern-physics/quantum-physics/phywe-multichannel-analyser-mca_2196_3127/",
+    "verification": "Catalogue checked. University identity and exterior dimensions of the 3D replica are unconfirmed.",
+    "photo": "https://phywe-itemservice.s3.eu-central-1.amazonaws.com/sites/DMS-Phywe/PROD/de-DE/item/phy_operatingmanuals/13/13727-99/1372799E.PDF#page=1"
+  },
+  {
+    "name": "Precision supply",
+    "article": "09107-99",
+    "manufacturer": "PHYWE",
+    "dimensions": "206 × 130 × 160 mm",
+    "characteristics": "Up to 1.5 kV DC, 1 mA maximum, MHV output, red display.",
+    "model": "Virtual bias only. Detector range limits apply.",
+    "url": "https://www.phywe.com/equipment-accessories/power-supplies/high-voltage-power-supplies/phywe-high-precision-power-supply-1-5-kv-dc_1799_2730/",
+    "verification": "Catalogue checked. University identity and exterior dimensions of the 3D replica are unconfirmed.",
+    "photo": "https://phywe-itemservice.s3.eu-central-1.amazonaws.com/sites/DMS-Phywe/PROD/de-DE/item/phy_operatingmanuals/09/09107-99/0910799E.PDF#page=1"
+  },
+  {
+    "name": "NIM supply and rack",
+    "article": null,
+    "manufacturer": null,
+    "dimensions": null,
+    "characteristics": "Manual function only. No confirmed model.",
+    "model": "Power interlock",
+    "url": "../index.html#page=17",
+    "verification": "Generic teaching instrument"
+  },
+  {
+    "name": "PMT base",
+    "article": null,
+    "manufacturer": null,
+    "dimensions": null,
+    "characteristics": "Manual function only. No confirmed model.",
+    "model": "Virtual PMT connection",
+    "url": "../index.html#page=17",
+    "verification": "Generic teaching instrument"
+  },
+  {
+    "name": "Charge preamplifier",
+    "article": null,
+    "manufacturer": null,
+    "dimensions": null,
+    "characteristics": "Manual function only. No confirmed model.",
+    "model": "Exponential tail",
+    "url": "../index.html#page=17",
+    "verification": "Generic teaching instrument"
+  },
+  {
+    "name": "Shaping amplifier",
+    "article": null,
+    "manufacturer": null,
+    "dimensions": null,
+    "characteristics": "Manual function only. No confirmed model.",
+    "model": "Semi-Gaussian shaping",
+    "url": "../index.html#page=17",
+    "verification": "Generic teaching instrument"
+  },
+  {
+    "name": "Single-channel analyzer",
+    "article": null,
+    "manufacturer": null,
+    "dimensions": null,
+    "characteristics": "Manual function only. No confirmed model.",
+    "model": "Strict amplitude window",
+    "url": "../index.html#page=17",
+    "verification": "Generic teaching instrument"
+  },
+  {
+    "name": "Digital storage oscilloscope",
+    "article": "EAK-P-1335",
+    "manufacturer": "PHYWE",
+    "dimensions": "7-inch TFT, housing dimensions unverified",
+    "characteristics": "Two channels, 20 MHz, up to 100 MS/s per channel, 5 mV to 5 V per division.",
+    "model": "Generic dual trace teaching scope with ideal sampling. The extended simulation scale up to 10 V/div is independent of the catalogue.",
+    "url": "https://www.phywe.com/equipment-accessories/measurement-devices/oscilloscopes/digital-storage-oscilloscope-20-mhz-2-channels-100-ms-s_6583_7514/",
+    "verification": "Catalogue reference only"
+  },
+  {
+    "name": "Scaler and timer",
+    "article": null,
+    "manufacturer": null,
+    "dimensions": null,
+    "characteristics": "Manual function only. No confirmed model.",
+    "model": "Logic event register",
+    "url": "../index.html#page=17",
+    "verification": "Generic teaching instrument"
+  },
+  {
+    "name": "Source carrier and rail",
+    "article": null,
+    "manufacturer": null,
+    "dimensions": null,
+    "characteristics": "Manual function only. No confirmed model.",
+    "model": "Schematic placement",
+    "url": "../index.html#page=17",
+    "verification": "Generic teaching instrument"
+  },
+  {
+    "name": "Cobra SMARTsense Radioactivity",
+    "article": "12937-02",
+    "manufacturer": "PHYWE",
+    "dimensions": null,
+    "characteristics": "Digital GM sensor, 0–40,000 counts/min, 1 count resolution, sampling up to 10 Hz, Bluetooth or USB.",
+    "model": "Virtual logger shows gate totals and the most recent 100 intervals. Software Poisson model without hardware saturation.",
+    "url": "https://www.phywe.com/equipment-accessories/measurement-devices/radioactivity-counter-tubes/cobra-smartsense-radioactivity-sensor-for-measuring-radioactive-radiation-0-40000-min-bluetooth-usb_25629_27635/",
+    "photo": "https://phywe-itemservice.s3.eu-central-1.amazonaws.com/sites/DMS-Phywe/PROD/de-DE/item/phy_itemtestinstruction/P7/P7300269/P7300269_es.pdf#page=8",
+    "verification": "Catalogue and P7300269 setup reference"
+  },
+  {
+    "name": "Magnetic tube holder",
+    "article": "09207-00",
+    "manufacturer": "PHYWE",
+    "dimensions": null,
+    "characteristics": "Magnetic support for the SMARTsense counter tube.",
+    "model": "Freely positioned sample on a compressed polar scale.",
+    "url": "https://www.phywe.com/experiments-sets/student-experiments/statistical-fluctuations-in-the-count-rates-with-cobra-smartsense_11668_12701/",
+    "photo": "https://phywe-itemservice.s3.eu-central-1.amazonaws.com/sites/DMS-Phywe/PROD/de-DE/item/phy_itemtestinstruction/P7/P7300269/P7300269_es.pdf#page=7",
+    "verification": "P7300269 parts list"
+  },
+  {
+    "name": "Twin source mount",
+    "article": null,
+    "manufacturer": null,
+    "dimensions": null,
+    "characteristics": "Two Sr-90 positions around the GM window.",
+    "model": "The source arms move symmetrically. The normal bisects the two positions. The manual setting is ±45°. The mount and tray are original teaching designs.",
+    "url": "../index.html#page=22",
+    "verification": "Manual geometry only"
+  },
+  {
+    "name": "Distance rail",
+    "article": null,
+    "manufacturer": null,
+    "dimensions": null,
+    "characteristics": "GM tube and source at variable separation.",
+    "model": "A pivoting, compressed scale. The manual uses Sr-90 and Na-22. PHYWE experiment P2524101 is a separate distance study with Co-60.",
+    "url": "https://www.phywe.com/experiments-sets/university-experiments/inverse-square-law-and-absorption-of-gamma-or-beta-rays-with-the-geiger-mueller-counter_9537_10468/",
+    "verification": "Related experiment, no exact hardware identification"
+  }
+]

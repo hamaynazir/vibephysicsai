@@ -23,3 +23,9 @@
 @media(max-width:900px){.news-resource.resource-row{grid-template-columns:54px minmax(0,1fr);gap:16px;padding:21px}.resource-row .resource-monogram{width:54px;height:54px}.resource-row .resource-open{grid-column:2;justify-self:start}.resource-row h2{font-size:25px}}@media(max-width:480px){.news-resource.resource-row{grid-template-columns:1fr;padding:20px}.resource-row .resource-open{grid-column:1}.resource-row h2{font-size:24px}}
 #explore-view{padding:35px 0 70px}#explore-view .resource-row{grid-template-columns:145px minmax(0,1fr) auto}.resource-brand{display:flex;align-items:center;justify-content:center;width:145px;min-height:85px;padding:10px;background:#fff;border:1px solid #e6eae7;border-radius:10px}.resource-brand img{display:block;width:100%;max-width:140px;height:auto;max-height:75px;object-fit:contain}.resource-brand img.resource-site-icon{width:48px;height:48px}.resource-project-icon{font-size:48px;background:color-mix(in srgb,var(--green) 6%,transparent);border-color:var(--border)}
 @media(max-width:900px){#explore-view .resource-row{grid-template-columns:115px minmax(0,1fr)}.resource-brand{width:115px}}@media(max-width:480px){#explore-view .resource-row{grid-template-columns:1fr}.resource-brand{width:145px}}
+
+/* Keep the nuclear manual and its virtual benches adjacent. */
+@media(min-width:940px){.laboratories-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.laboratory-card.virtual-lab{border-color:color-mix(in srgb,#3672ce 44%,var(--border))}
+.virtual-lab h3 a:hover{text-decoration:underline;text-underline-offset:4px}
+.virtual-lab .laboratory-open{font-weight:650}
