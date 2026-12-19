@@ -10,7 +10,7 @@ steps:['Start at 0.80 kV with Na-22. Inspect the detector cutaway.','Scan source
 law:String.raw`C=\frac{N-N_B}{t},\quad u_C=\frac{\sqrt{N+N_B}}{t}`,
 theory:'N and Nᴮ are independent totals in equal gates of duration t. A crystal flash releases electrons at the photocathode. Dynodes amplify charge through secondary emission. The model has a threshold turn-on and rising dark noise. Peak width here is a model prediction.',
 quiz:['Does a larger pulse mean that the incident photon gained energy?','No. A higher PMT gain produces more charge for the same deposited energy.']},
-{title:'Energy calibration',short:'Spectroscopy',pages:'11–16',goal:'Use two Co-60 lines to calibrate the spectrometer and identify the lower-energy feature in Na-22.',
+{title:'Gamma-ray spectroscopy',short:'Spectroscopy',pages:'11–16',goal:'Use two Co-60 lines to calibrate the spectrometer and identify the lower-energy feature in Na-22.',
 steps:['Use the SCA at the manual’s fixed 0.90 kV and start at 3 cm.','Scan Na-22 and Co-60 in 0.02 V steps. Select the isotope to inspect its curve.','Select a peak and click its center in the plot. Check fitted widths and the calibration line.'],
 law:String.raw`E=mV+b,\quad R=100\,\frac{|m|\,\mathrm{FWHM}_V}{E}`,
 theory:'BLV is the lower edge. V is BLV plus half the window width. The SCA passes only the selected range in each exposure. The optional MCA acquires all bins for each source together. Co-60 anchors are 1173.228 and 1332.492 keV. Smaller R means sharper peaks.',
@@ -29,5 +29,5 @@ quiz:['Why can both sources give fewer counts than the two singles added togethe
 steps:['Set 3 cm and inspect the assumed age and emission yield.','Acquire ten gross and ten background gates for Sr-90. Scan distance.','Repeat with Na-22. Compare the exact disc fraction and the far-field estimate.'],
 law:String.raw`G=\frac12\left(1-\frac{d}{\sqrt{d^2+r^2}}\right),\quad \epsilon_i=\frac{R}{A\,Y\,G}`,
 theory:'The formula shown is for 0°. At other angles the lab integrates the solid angle of the circular window. d is the source distance from the window center and r the window radius. Activity A is decays/s. Yield Y is the mean quanta per decay. G = Ω/4π for a point source and a disc. R is the dead-time-corrected net rate. The 74,000 Bq reference is interpreted as 3 September 2004. Edit elapsed years to match your date.',
-quiz:['Does moving the detector farther away change the intrinsic efficiency in this model?','No. The incident fraction changes. The assumed response per incident quantum stays constant.']}
+quiz:['Does moving the detector farther away change the intrinsic efficiency in this model?','The solid angle changes. With fixed window response and no absorption, intrinsic efficiency stays constant. Optional beta attenuation changes the effective response with distance.']}
 ]

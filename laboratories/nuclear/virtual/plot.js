@@ -1,7 +1,7 @@
 import {f} from './analysis.js'
 const colors=['#155fee','#02a289','#fa852a','#9860e0','#da496e']
 export function plot(el,g,pick){
- let width=Math.max(290,el.clientWidth),h=Math.max(248,el.clientHeight-30),l=56,r=width-19,t=13,b=h-42,s=''
+ let width=Math.max(245,el.clientWidth),h=Math.max(148,el.clientHeight-(el.id==='signalPlot'?37:40)),l=56,r=width-19,t=13,b=h-42,s=''
  let series=g.series.map(a=>({...a,points:a.points.filter(([x,y])=>Number.isFinite(x)&&Number.isFinite(y))})),pts=series.flatMap(a=>a.points)
  if(!pts.length){el.innerHTML='<div class="empty">Acquire matching gates to draw this plot.</div>';return}
  let pad=series[0].type==='bar'?(pts[1][0]-pts[0][0])/2:0
@@ -13,9 +13,9 @@ export function plot(el,g,pick){
  const X=x=>l+(r-l)*(x-xmin)/(xmax-xmin),Y=y=>b-(b-t)*(y-ymin)/(ymax-ymin)
  const line=(x,y,u,v,c='#dfe7ef',a='')=>s+='<path d="M'+x+' '+y+' L'+u+' '+v+'" stroke="'+c+'" '+a+'/>'
  function text(x,y,label,extra=''){s+='<text x="'+x+'" y="'+y+'" '+extra+'>'+label+'</text>'}
- let n=g.range?6:4,m=width<500?4:g.range?10:6
+ let n=g.range?6:4,m=g.range?10:width<500?4:6
  for(let j=0;j<=n;j++){let v=ymin+(ymax-ymin)*j/n;line(l,Y(v),r,Y(v));text(l-7,Y(v)+4,f(v,Math.abs(ymax-ymin)<2?3:1),'text-anchor="end"')}
- for(let j=0;j<=m;j++){let v=xmin+(xmax-xmin)*j/m;if(g.range)line(X(v),t,X(v),b);text(X(v),b+17,f(v,2))}
+ for(let j=0;j<=m;j++){let v=xmin+(xmax-xmin)*j/m;if(g.range)line(X(v),t,X(v),b);if(!g.range||width>500||j%2===0)text(X(v),b+17,f(v,2))}
  text((l+r)/2,h-3,g.x);text(0,0,g.y,'transform="translate(11 '+(t+b)/2+') rotate(-90)"')
  s+='<defs><clipPath id="plot'+el.id+'"><rect x="'+(l-4)+'" y="'+(t-3)+'" width="'+(r-l+8)+'" height="'+(b-t+7)+'"/></clipPath></defs><g clip-path="url(#plot'+el.id+')">'
  series.forEach(({points,type},i)=>{

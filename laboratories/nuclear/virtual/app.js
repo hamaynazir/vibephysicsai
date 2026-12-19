@@ -10,20 +10,87 @@ import {$,icon,btn,fill,seg,modal,close,toast,download,select,fields} from './ui
 import {renderToString} from '../../../vendor/katex.mjs'
 const equipment=await (await fetch('equipment.json')).json()
 let i=1,p,r,origin,data,free=false,view=0,tab=0,chart=0,table=0,peak=0,job,delay,prev='',last=0
+import {notes,hints,predictions,symbols,questions,escapeText} from './learning.js'
+import {calibration,random,fitSeeds,deadAnalysis,avg,sd,signal,voltage,efficiency} from './physics.js'
+import {insetGraphic} from './studio.js'
+let track='Demonstration', responseNote='', reflection='',submitted=null,trialSummary='',trialRows=[],sequence=0
+const practical=()=>track==='Practical', blind=()=>i===5&&practical()&&submitted===null
+const snapshot=()=>({p,r,origin,track,responseNote,reflection,submitted,sequence,trialSummary,trialRows})
+const saveState=()=>({...snapshot(),book:{...book,previous:null}})
+function permit(){
+ if(!r.length||origin==='Demo')return true
+ if(!confirm('Start a new dataset? The current one will be kept in Notebook as the previous run.'))return false
+ book.previous=structuredClone(snapshot())
+ return true
+}
+function emptyRun(){
+ r=[];origin='Simulation';submitted=null;trialSummary='';trialRows=[];sequence=0
+ if(track==='Demonstration')track='Guided'
+}
+function restore(obj){
+ ;({p,r,origin,track,responseNote,reflection,submitted,sequence,trialSummary,trialRows}=obj)
+ p={...defaults(i),...p};book=obj.book||book;view=tab=chart=table=peak=0;controls();scene();update()
+}
+$('track').onchange=e=>{
+ if(job||busy||!permit()){$('track').value=track;return}
+ track=e.target.value;book={...newBook(),previous:book.previous}
+ switchTo(i,true)
+}
+$('inset').onclick=()=>interact('inside')
+function promptNote(key){
+ let prediction=key===1
+ modal(prediction?'Predict':'Interpret','<p>'+(prediction?predictions[i]:lesson().quiz[0])+'</p><textarea id="draft" aria-label="Student notes" maxlength="4000">'+escapeText(prediction?responseNote:reflection)+'</textarea><button class="main" id="keepNote">Add to notebook</button>')
+ $('keepNote').onclick=()=>{if(prediction)responseNote=$('draft').value;else reflection=$('draft').value;close();update()}
+}
+function journey(){
+ let current=job?2:!r.length?responseNote?2:1:tab===2?5:reflection?6:3
+ $('journey').replaceChildren(...['Setup','Predict','Acquire','Analyze','Calculate','Interpret','Export'].map((name,k)=>{
+ let b=btn('step'+k,'<span>'+((k===1&&responseNote||k===5&&reflection)?'✓':k+1)+'</span>'+name,()=>{
+ if(k===0||k===2){let target=k===0?$('controls'):$('actions');target.scrollIntoView({block:'center'});target.querySelector('button:not(:disabled),input:not(:disabled),select:not(:disabled)')?.focus();return}
+ if(k===1||k===5)return promptNote(k)
+ if(k===6)return files()
+ tab=k===3?0:2;update();$('results').scrollIntoView({block:'start'})
+ },null,k===current?'current':'')
+ return b
+ }))
+}
+function trialStudy(){
+ if(blind()||job||busy)return
+ let values=[]
+ for(let j=0;j<30;j++){
+ let set=series(5,{...p,seed:(p.seed+100000+j*193)>>>0})
+ let d=deadAnalysis(['Sr 1','Sr 2','Both','Background'].map(s=>set.filter(o=>o.row[0]===s).map(o=>o.row[1])),p.gate)
+ if(d)values.push(d.tau*1e6)
+ }
+ trialRows=values.map((v,k)=>[k+1,v,v-p.tau])
+ trialSummary=values.length+' / 30 valid simulations · true '+p.tau+' µs · mean '+f(avg(values))+' µs · bias '+f(avg(values)-p.tau)+' µs · SD '+f(sd(values))+' µs. Invalid roots are excluded.'
+ update()
+}
+function graphFile(){
+ const g=data.charts[chart],box=document.createElement('div')
+ box.style.cssText='width:960px;height:460px;position:fixed;left:-1500px';box.id='saved';document.body.append(box);plot(box,g)
+ let svg=box.querySelector('svg');box.remove()
+ if(!svg)return toast('Acquire data first.')
+ let legend=g.series.map((s,j)=>'<text x="'+(70+176*j)+'" y="490" fill="'+['#155fee','#028571','#dc6313','#9860e0','#da496e'][j]+'">'+escapeText(s.label)+'</text>').join('')
+ download('experiment-'+i+'-plot.svg','<svg xmlns="http://www.w3.org/2000/svg" width="960" height="510"><rect width="100%" height="100%" fill="white"/><style>text{font:13px Arial;text-anchor:middle}text[text-anchor=end]{text-anchor:end}</style><text x="480" y="22">'+escapeText(g.title)+' · '+origin+'</text><g transform="translate(0 35)">'+svg.innerHTML+'</g>'+legend+'</svg>','image/svg+xml')
+}
 let book,busy
 const newBook=()=>({sets:[],axis:'distance',serial:0,repeats:5})
-const sessions={},stage=bench($('stage'),interact,moveSource),lesson=()=>lessons[i],key=()=> 'vibe.nuclear.v1.'+i
+const sessions={},stage=bench($('stage'),interact,moveSource),lesson=()=>lessons[i],key=()=> 'vibe.nuclear.v2.'+i
 const views=()=>['Bench','Cutaway',i===4?'Scope':i===5?'Events':'Signal']
 const law=()=>'<div class="law">'+renderToString(lesson().law,{output:'mathml',throwOnError:false})+'</div>'
 function switchTo(j,reset=false){
- endSweep();stop()
- if(p)sessions[i]={p,r,origin,book}
+ endSweep();stop();$('toast').hidden=true
+ if(p)sessions[i]={...snapshot(),book}
  i=j
  if(reset||!sessions[i]){
-  p=defaults(i);origin='Demo';r=series(i,p);book=reset&&book?{...book,limits:null,previous:null}:newBook()
- }else ({p,r,origin,book}=sessions[i])
+  p=defaults(i);origin='Demo';r=series(i,p);book=reset&&book?{...book,limits:null}:newBook()
+  responseNote=reflection=trialSummary='';submitted=null;sequence=0;trialRows=[]
+  if(track!=='Demonstration'){emptyRun();if(practical()&&i===5)p.tau=160+Math.floor(Math.random()*37)*10}
+ }else ({p,r,origin,book,track,responseNote,reflection,submitted,sequence,trialSummary,trialRows}=sessions[i])
+ if(location.protocol!=='file:')history.replaceState(null,'','#'+i)
  if($('overhead'))$('overhead').textContent='Top view'
- if(reset)stage.frame()
+ stage.frame()
  view=tab=chart=table=peak=0
  seg('nav',lessons.slice(1).map(l=>l.short),i-1,k=>switchTo(k+1),[1,2,3,4,5,6])
  $('nav'+(i-1)).scrollIntoView({block:'nearest',inline:'nearest'})
@@ -35,12 +102,24 @@ function switchTo(j,reset=false){
 function readout(){
  if(view===2)return
  const v=displayState(i,p,r,!!job)
- stage.feed(v)
+ if(blind()){v.q.blind=true;v.last=v.last?{row:v.last.row}:null}
+ if(job?.liveCount!=null)v.n=job.liveCount
+ v.running=!!job&&!job.paused;v.acquired=r.length;stage.feed(v)
+ if(!$('inset').hidden)$('inset').innerHTML=insetGraphic(i,v)
+ if(view===1)$('live').textContent=[1,5,6].includes(i)?'Slow motion · electrons to wire, ions to wall':'Slow motion · light → photoelectrons → gain '+f(voltage(v.q.kv,v.q.threshold).gain)+'×'
  if(job&&view===0)showGeometry(v.q)
+ if(!job&&view===0&&i===4){
+  const s=signal(p)
+  if(!s.counted||s.saturated)$('live').textContent=data?.alert||'Check signal path and thresholds.'
+ }
 }
 function scene(){
  const parts=[1,5,6].includes(i)?['Window','Gas volume','Anode wire','Cathode']:['NaI(Tl)','Photocathode','Dynodes','Anode']
- const actions=view===1?parts.map(name=>[name,name]):shortcuts(i,p)
+ const actions=view===1?parts.map(name=>[name,name]):shortcuts(i,p).filter(a=>!blind()||a[1]!=='tune:tau')
+ $('inset').hidden=view!==0||!stage.top||i!==3||p.mode!=='SCA'
+ $('shortcuts').open=view===1
+ document.querySelector('.scene').dataset.view=view;document.querySelector('.scene').dataset.experiment=i
+ $('live').textContent=job?'Acquiring…':track==='Guided'?hints[i]:view===2?'Signal inspection':origin==='Demo'?'Simulated example · '+r.length+' records':origin+' · '+r.length+' records'
  $('station').replaceChildren(...actions.map(([title,name],j)=>btn('station'+j,title,()=>interact(name),j===0?'cube':'')))
 
  seg('views',views(),view,j=>{if(j!==view&&$('overhead'))$('overhead').textContent='Top view';view=j;scene();drawScreen()},['cube','inside','wave'])
@@ -66,6 +145,7 @@ function tune(k){
  el.focus()
 }
 function interact(name){
+ if(name==='inside'&&job){view=1;scene();return}
  if(name==='STOP')return busy?endSweep():stop()
  if(busy||job)return
  const [cmd,k,arg]=name.split(':')
@@ -74,7 +154,7 @@ function interact(name){
    'Window':'The thin entrance window lets some radiation reach the gas. Window losses depend on particle type and energy.',
    'Cathode':'The cylindrical outer electrode surrounds the gas. Positive ions move toward this wall.',
    'Gas volume':'Radiation can ionize the gas. Electrons accelerate toward the central wire and initiate an avalanche. The blue and orange markers illustrate charge motion.',
-   'Anode wire':'The electric field is strongest near the wire. The avalanche generates a pulse. A GM tube counts events but provides little energy information.'+(i===1?'':' The simulated recovery time is '+p.tau+' μs.'),
+   'Anode wire':'The electric field is strongest near the wire. The avalanche generates a pulse. A GM tube counts events but provides little energy information.'+(i===1||blind()?'':' The simulated recovery time is '+p.tau+' μs.'),
    'NaI(Tl)':'Energy deposited in thallium-doped sodium iodide produces a flash of light. The light yield is approximately proportional to deposited energy.',
    'Photocathode':'Some scintillation photons release electrons here. These photoelectrons enter the multiplication stages.',
    'PMT housing':'This cutaway shows one interaction in slow motion. Particle sizes and timing are illustrative.',
@@ -103,9 +183,10 @@ function interact(name){
  if(name==='train')return change('train',p.train==='Periodic'?'Random':'Periodic')
  if(name==='Geometry')return $('overhead')?.click()
  if(cmd==='wire'||name==='power'){
+  if(!permit())return
   if(name==='power')p.power=!p.power
   else p.wires[+k]=!p.wires[+k]
-  r=[];origin='Simulation';controls();scene();update()
+  emptyRun();controls();scene();update()
   toast('NIM power '+(p.power?'on':'off')+' · '+p.wires.filter(Boolean).length+'/4 leads connected')
   return
  }
@@ -117,7 +198,7 @@ function interact(name){
  if(name==='swap'||cmd==='isotope'){
   const iso=k||(p.iso==='Na-22'?(i===3?'Co-60':'Sr-90'):'Na-22')
   if(iso===p.iso)return interact('expose')
-  p.source='Source on';return change('iso',iso)
+  return change('iso',iso)
  }
  if(['Source','Co-60','Na-22','Sr-90','β source','expose'].includes(name)){
   if(i===4)return interact('train')
@@ -127,70 +208,104 @@ function interact(name){
  if(!stage.top){if(view!==0){view=0;scene()}return equipmentList()}
  if(view!==0){view=0;scene()}
  if($('overhead'))$('overhead').textContent='Top view'
- stage.frame(name);$('dragHint').hidden=true;toast(name+' · Use the reset view button to return')
+ $('inset').hidden=true;stage.frame(name);$('dragHint').hidden=true;toast(name+' · Use the reset view button to return')
 }
-function clear(){stop();r=[];origin='Simulation';update()}
+function clear(){stop();emptyRun();controls();scene();update()}
 function controls(){
- seg('learningMode',['Guided','Free'],+free,j=>{free=!!j;controls();if(!free)guide()},[])
+ $('track').value=track;free=track==='Free'
  let opened=$('controls').querySelector('details')?.open
  $('controls').innerHTML=fields(i,p,free)
  $('controls').querySelector('details').open=!!opened
+ if(blind())for(let k of ['tau','ref','r1','r2'])$(k)?.closest('label').remove()
+ if(practical())$('example')?.remove()
  for(let e of $('controls').querySelectorAll('[data-key]')){
   e.oninput=()=>{if(e.type==='range')e.previousElementSibling.querySelector('output').value=e.value+' '+e.dataset.unit}
   e.onchange=()=>{
    if(job)return
    let k=e.dataset.key
    if(e.tagName==='INPUT'&&(!e.checkValidity()||!e.value)){e.value=p[k];return}
+   let preserve=['bins','kv','position','blv'].includes(k)||k==='source'&&i!==1||k==='iso'&&i===3||k==='distance'&&i===6||['uA','decay','emission','activity','age','radius','tau'].includes(k)&&origin==='Imported'&&i===6
+   if(!preserve&&!permit()){controls();return}
+   if(k==='iso')p.source='Source on'
    p[k]=e.tagName==='INPUT'?+e.value:e.value
    if(k==='ref'){book.limits=null;if(i===2)p.kv=.9;else{p.tau=p.ref==='Manual'?400:100;p.bg=p.ref==='Manual'?.35:.25}}
+   if(i===3&&['kv','amplification'].includes(k))p.centers=fitSeeds(p)
    if(k==='mode'){chart=table=0;stage.frame()}
    if(k==='iso'){peak=0;book.limits=null}
-   let preserve=['bins','kv','position','blv'].includes(k)||k==='source'&&i!==1||k==='iso'&&i===3||k==='distance'&&i===6||['uA','decay','emission','activity','age','radius','tau'].includes(k)&&origin==='Imported'&&i===6
    if(!preserve){
     if(origin==='Demo')r=series(i,p)
-    else{r=[];origin='Simulation'}
+    else emptyRun()
    }
-   controls();scene();update()
+   controls();scene();update();$(k)?.focus({preventScroll:true})
   }
  }
  if($('patch'))$('patch').onclick=patch
- if($('example'))$('example').onclick=()=>{p.gate=10;r=sample();origin='Manual example';controls();update()}
+ if($('example'))$('example').onclick=()=>{if(!permit())return;p.gate=10;r=sample();origin='Manual example';controls();scene();update()}
  actions()
 }
 function actions(){
  setupGeometry()
  let a=$('actions')
- document.querySelectorAll('#controls input,#controls select,#controls button,#learningMode button').forEach(e=>e.disabled=!!job||!!busy)
+ document.querySelectorAll('#controls input,#controls select,#controls button,#speed,#track,#reset,#station button').forEach(e=>e.disabled=!!job||!!busy)
  if(busy){a.replaceChildren(btn('cancelSweep','Stop scan',endSweep,null,'main'));return}
  let desc=['','Run 100 intervals','Scan voltage','Scan both spectra','Acquire 20 gates','Run two-source series','Run 10 pairs'][i]
  let auto=btn('run',desc,()=>start('auto'),'play','main')
- if(job){a.replaceChildren(btn('stop','Stop acquisition',stop,null,'main'));return}
+ if(job){a.replaceChildren(...(job.kind==='replay'?[]:[btn('pause',job.paused?'Resume':'Pause',togglePause,null,'main')]),btn('stop','Stop acquisition',stop,null,'outline'));return}
  let single=btn('single',i===3&&p.mode==='MCA'?'Acquire MCA':'Single gate',()=>start('single'),null,'outline')
- let more=document.createElement('div');more.className='buttons';more.append(single,btn('again',i===6?'Scan distance':'New trial',()=>{if(i===6)start('scan');else{p.seed=p.seed%2147483647+1;controls();start('auto')}},null,'outline'))
+ let more=document.createElement('div');more.className='buttons';more.append(single,btn('again',i===6?'Scan distance':'New trial',()=>{if(i===6)start('scan');else{start('auto',true)}},null,'outline'))
  if(i===3&&p.mode==='MCA')single.remove()
  a.replaceChildren(...(free?[more,auto]:[auto,more]))
 }
 function stop(){
  if(!job)return
- clearInterval(delay);job=null;showGeometry(p);$('status').textContent='Stopped';document.querySelector('progress').hidden=true;actions();scene();update()
+ clearInterval(delay)
+ job=null;showGeometry(p);document.querySelector('progress').hidden=true;controls();scene();update()
 }
-function start(kind){
+function start(kind,newSeed=false){
  if(job||busy)return
- if(tab===4){tab=0;update()}
  if(i===4&&(p.lower>=p.upper||!p.power||p.wires.includes(false)))return toast('Check power, patch links and discriminator limits.')
- if(origin!=='Simulation'||kind!=='single')r=[]
- if(kind==='single'&&r.length>=6000)return toast('Save and clear this run first.')
- let tasks=plan(i,p,kind),pos=0,begin=performance.now(),period=kind==='single'?Math.min(1400,p.gate*100):Math.max(4,3600/tasks.length)
- origin='Simulation';job={kind};actions();readout()
- let bar=document.querySelector('progress');bar.hidden=false
+ if(origin!=='Simulation'||kind!=='single'){
+  if(!permit())return
+  const next=origin==='Simulation'?sequence+r.length:0
+  emptyRun();sequence=next
+ }
+ if(newSeed){p.seed=p.seed%2147483647+1;sequence=0}
+ if(r.length>=6000)return toast('Save and clear this run first.')
+ if(tab===4||tab===5||tab===3)tab=0
+ const tasks=plan(i,p,kind),batch=i===3&&p.mode==='MCA'?256:1,total=tasks.length/batch
+ let pos=0,base=performance.now(),speed=$('speed').value
+ const period=speed==='fast'?(kind==='single'?1250:Math.max(5,4500/total)):p.gate*1000/Number(speed)
+ job={kind,paused:false,base,period,total,pos};controls();scene();update()
+ let bar=document.querySelector('progress');bar.hidden=false;bar.value=0
  delay=setInterval(()=>{
-  let count=Math.min(tasks.length,Math.floor((performance.now()-begin)/period))
-  while(pos<count){let task=tasks[pos++];r.push(measure(i,p,task,r.length))}
-  bar.value=pos/tasks.length
-  $('status').textContent=pos+' / '+tasks.length
-  if(pos===tasks.length){stop();toast('Acquisition complete · '+r.length+(r.length===1?' record':' records'));return}
-  if(r.length&&performance.now()-last>145){last=performance.now();update()}
+  if(job.paused)return
+  let now=performance.now(),elapsed=now-job.base
+  let count=Math.min(total,Math.floor(elapsed/period))
+  while(pos<count){for(let k=0;k<batch;k++)r.push(measure(i,p,tasks[pos*batch+k],sequence+r.length));pos++}
+  job.pos=pos;bar.value=Math.min(1,elapsed/(period*total))
+  if(pos===total){stop();toast('Acquisition complete · '+r.length+(r.length===1?' record':' records'));return}
+  const t=(elapsed/period-pos)*p.gate
+  if(i===1){
+   if(job.active!==pos){job.active=pos;job.preview=measure(i,p,[],sequence+r.length,100000)}
+   const stamps=job.preview.events
+   let lo=0,hi=stamps.length
+   while(lo<hi){let k=(lo+hi)>>1;if(stamps[k][0]<=t)lo=k+1;else hi=k}
+   let n=lo
+   job.liveCount=n<stamps.length||n===job.preview.row[0]?n:null
+  }
+  $('status').textContent='Running · '+pos+'/'+total
+  const recent=r.at(-1)?.row
+  const label=!recent||i===1?'':i===4?'Last gate':i===5?recent[0]:i===3?recent[0]+' · '+(batch===1?f(recent[1],2)+' V':'MCA')+' · '+recent[2]:recent[0]+(i===2?' kV · ':' cm · ')+recent[1]
+  $('live').textContent=(label?'Last · '+label+' · '+recent.at(-1)+' counts | ':'')+(job.liveCount!=null?job.liveCount+' counts · ':'')+f(t,1)+' / '+p.gate+' s · '+(speed==='fast'?'accelerated':speed+'×')+' · '+pos+' complete'
+  if(now-last>160){last=now;if(job.rendered!==pos){job.rendered=pos;update()}else if(i===1)readout()}
  },40)
+}
+function togglePause(){
+ if(!job)return
+ if(!job.paused)job.paused=performance.now()
+ else{job.base+=performance.now()-job.paused;job.paused=false}
+ $('status').textContent=job.paused?'Paused':'Running'
+ $('pause').textContent=job.paused?'Resume':'Pause';readout()
 }
 function patch(){
  if(job)return
@@ -202,6 +317,7 @@ function patch(){
  let row=document.createElement('div');row.className='line'
  let left=btn('out'+j,names[j]+' OUT',()=>{pending=j;wire()},null,pending===j?'chosen':'')
  let right=btn('in'+j,names[j+1]+' IN',()=>{
+ if((pending===-1&&on||pending===j)&&!permit())return
  if(pending===-1&&on)p.wires[j]=false
  else if(pending!==j){$('feedback').textContent='Incompatible connection. Choose the adjacent stage.';return}
  else p.wires[j]=true
@@ -211,9 +327,9 @@ function patch(){
  }))
  $('power').textContent='Power '+(p.power?'on':'off')
  }
- function change(){r=[];origin='Simulation';wire();controls();scene();update()}
- $('power').onclick=()=>{p.power=!p.power;change()}
- $('connect').onclick=()=>{p.wires.fill(true);p.power=true;change()}
+ function change(){emptyRun();wire();controls();scene();update()}
+ $('power').onclick=()=>{if(!permit())return;p.power=!p.power;change()}
+ $('connect').onclick=()=>{if(!permit())return;p.wires.fill(true);p.power=true;change()}
  $('scope').onclick=()=>{close();view=2;scene();drawScreen()}
  wire()
 }
@@ -222,7 +338,11 @@ function drawScreen(){
  let el=$('screen')
  if(i===4){
  let s=scope(p)
- el.innerHTML='<div class="scopeInputs">'+select('primary',probes,probes.indexOf(p.probe))+select('compare',probes,probes.indexOf(p.compare))+['time','scale','trigger','ca','cb'].map((k,j)=>'<label>'+['µs/div','V/div','Trig V','A µs','B µs'][j]+' <input type="number" step="any" min="'+[.1,.005,0,-p.time,-p.time][j]+'" max="'+[10,10,10,9*p.time,9*p.time][j]+'" id="'+k+'" value="'+p[k]+'"></label>').join('')+'</div><div class="chart" id="signalPlot"></div><div class="line">'+(s.found?'Triggered':'Free run')+' · Δt '+f(p.cb-p.ca)+' µs · ΔV '+f(s.dv,4)+' V</div>'
+ const chain=['Detector','Preamp','Unipolar','SCA','Scaler'].map((name,k)=>{
+ let flow=p.power&&p.wires.slice(0,k).every(Boolean)&&(k<3||s.pass)
+ return '<span style="--pos:'+k+'" class="'+(flow?'flow':'break')+'">'+name+'</span>'
+ }).join('')
+ el.innerHTML='<div class="scopeInputs">'+select('primary',probes,probes.indexOf(p.probe))+select('compare',probes,probes.indexOf(p.compare))+['time','scale','trigger','ca','cb'].map((k,j)=>'<label>'+['µs/div','V/div','Trig V','A µs','B µs'][j]+' <input type="number" step="any" min="'+[.1,.005,0,-p.time,-p.time][j]+'" max="'+[10,10,10,9*p.time,9*p.time][j]+'" id="'+k+'" value="'+p[k]+'"></label>').join('')+'</div><div class="chain" title="One model pulse in slow motion">'+chain+'</div><div class="chart" id="signalPlot"></div><div class="line">'+(s.found?'Triggered':'Free run')+' · Δt '+f(p.cb-p.ca)+' µs · ΔV '+f(s.dv,4)+' V · '+(s.counted?'Counted':'Blocked')+' · slow motion</div>'
  for(let e of el.querySelectorAll('select,input'))e.onchange=()=>{
  if(e.tagName==='SELECT')p[e.id==='primary'?'probe':'compare']=probes[e.value]
  else if(e.checkValidity()&&e.value)p[e.id]=+e.value
@@ -236,57 +356,128 @@ function drawScreen(){
 function pulses(ms){
  requestAnimationFrame(pulses)
  if(view!==2||i===4||!$('pulse')||document.hidden)return
+ if(ms-(pulses.last||0)<33)return
+ pulses.last=ms
+ if(job?.paused)return
  let a=$('pulse').getContext('2d'),q=displayState(i,p,r,!!job).last,ev=q?.events
  a.clearRect(0,0,900,270);a.strokeStyle='#d6e1f0';a.lineWidth=1
  for(let j=0;j<900;j+=30){a.beginPath();a.moveTo(j,0);a.lineTo(j,270);a.moveTo(0,j);a.lineTo(900,j);a.stroke()}
- let end=ev?.at(-1)?.[0]||p.gate
- let count=q?.row.at(-1)||0
- if(!ev&&count&&origin!=='Imported'&&origin!=='Manual example'){
- ev=Array.from({length:Math.min(count,60)},(_,j)=>[((j*53.17+3.4)%61)/61*end,true])
+ if(job?.preview&&i===1){q=job.preview;ev=q.events.slice(0,65).filter(a=>a[0]<=((ms-job.base)/job.period-job.pos)*p.gate)}
+ let end=job?.preview&&i===1?p.gate:ev?.at(-1)?.[0]||p.gate
+ let count=job?.preview&&i===1?job.liveCount:q?.row.at(-1)||0
+ if(blind())ev=ev?.filter(v=>v[1])
+ if(i===2||i===3){
+  const v=displayState(i,p,r,!!job).q
+  const level=i===2?voltage(v.kv,v.threshold).gain:v.blv+(v.mode==='MCA'?1/64:v.window)/2
+  const peak=level/4*135
+  a.strokeStyle='#007e86';a.lineWidth=3;a.beginPath()
+  for(let j=0;j<175;j++){let x=j/18;a.lineTo(14+j,136-peak*x*x*Math.exp(2-x)/4)}a.stroke()
+  a.fillStyle='#193657';a.font='16px system-ui';a.fillText(i===2?'Relative pulse × '+f(level)+' · threshold '+v.threshold:'Window center '+f(level,3)+' V · example pulse',220,75)
+  for(let limit of i===2?[v.threshold]:[v.blv,v.blv+(v.mode==='MCA'?1/64:v.window)]){
+   a.fillStyle='#c95712';a.fillRect(8,136-limit/4*135,192,1.5)
+  }
  }
  let t=matchMedia('(prefers-reduced-motion: reduce)').matches?1:ms%6500/6500
  for(let [s,ok] of ev||[]){
  let x=s/end*885+2;a.strokeStyle=ok?'#1564ed':'#ed7229';a.lineWidth=2.8
- a.beginPath();a.moveTo(x,215);a.lineTo(x,ok?52:162);a.lineTo(x+6,215);a.stroke()
- if(ok&&i>=5){a.fillStyle='#ff9d1b40';a.fillRect(x,40,p.tau/1e6/end*885,180)}
+ a.beginPath();a.moveTo(x,215);a.lineTo(x,ok?(i===2||i===3?153:52):178);a.lineTo(x+6,215);a.stroke()
+ if(ok&&i>=5&&!blind()){a.fillStyle='#ff9d1b40';a.fillRect(x,40,p.tau/1e6/end*885,180)}
  }
- a.fillStyle='#133c70';a.fillRect(885*t,0,2,245)
- $('eventText').textContent=!ev?'No event timestamps for this gate.':i>=5?'Blue detected · orange missed · '+f(end*1000*t,2)+' ms of '+f(end*1000)+' ms':'Illustrative pulse spacing · '+count+' counts in '+p.gate+' s · up to 60 shown'
+  if(ev?.length){a.fillStyle='#133c70';a.fillRect(885*t,0,2,245)}
+ a.fillStyle='#274460';a.font='16px system-ui'
+ a.fillText('0',4,244);a.fillText(f(end*1000,2)+' ms',772,244)
+ if(i>=5&&!blind())a.fillText('Recovery bands · '+p.tau+' μs',300,244)
+ $('eventText').textContent=!ev?.length?'No recorded arrivals for this selection.':i>=5&&!blind()?'Blue detected · orange missed · '+f(end*1000*t,2)+' ms of '+f(end*1000)+' ms':'Simulated arrival times · '+count+' counts in '+p.gate+' s · first 65 arrivals maximum'
 }
 requestAnimationFrame(pulses)
 function tableHTML(t){
  return '<div class="scroll"><table><thead><tr>'+t.head.map(a=>'<th>'+a+'</th>').join('')+'</tr></thead><tbody>'+t.rows.map(row=>'<tr>'+t.head.map((_,j)=>'<td>'+(typeof row[j]==='string'?row[j]:f(row[j],5))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
 }
 function update(){
+ if(job&&job.kind==='replay')$('status').textContent='Replay · '+r.length
  if(!job)$('status').textContent=origin==='Demo'?'Simulated demo':origin==='Simulation'?(r.length?r.length+(r.length===1?' record':' records'):'Ready'):origin
- readout()
  data=analyze(i,p,r,origin)
+ readout()
+ if(i===3)data.tables.push({name:'Raw gates',head:schemas[i],rows:r.map(q=>q.row)})
+ if(trialRows.length&&i===5){data.tables.push({name:'Trial study',head:['Valid trial','Estimate µs','Error µs'],rows:trialRows});data.calc.push(trialSummary)}
+ if(blind()){
+  data.L=[['Recorded gates',r.length],['Target',40],['Estimate','Hidden']]
+  data.charts=[{title:'Recorded counts',x:'Gate',y:'Counts',series:[{label:'Observed',points:r.map((q,j)=>[j+1,q.row[1]])}]}]
+  data.tables[0].head.splice(4,1);data.tables[0].rows.forEach(a=>a.splice(4,1))
+  data.calc=data.calc.slice(0,1);data.discussion='Use the four measured rates to estimate recovery. Enter your estimate in Analysis to compare.'
+  if(tab===4)tab=0
+ }
+ if(practical()&&!r.length){data.L=[];data.charts.forEach(g=>g.series=[]);data.tables.forEach(t=>t.rows=[])}
+ journey()
  if(chart>=data.charts.length)chart=0;if(table>=data.tables.length)table=0
- seg('tabs',['Overview','Data table','Calculations','Theory & quiz','Scan & compare'],tab,j=>{endSweep();tab=j;update()},['chart','table','calc','book','wave'])
+ seg('tabs',['Analysis','Measurements','Calculations','Theory','Scan & compare','Procedure'],tab,j=>{endSweep();tab=j;update()},['chart','table','calc','book','wave','guide'])
+ if(blind())$('tabs4').hidden=true
  let spacer=document.createElement('span');spacer.className='spacer'
  $('tabs').append(spacer,btn('export','Export',files,'download'))
  if(tab===4){surveyView();if(view===2)drawScreen();return}
- if(origin==='Simulation'||origin==='Demo')data.calc.unshift('Source geometry · '+p.distance+' cm at '+(i===5?'±':'')+p.angle+'°. The modeled window intercepts '+f(100*expectation(i,p).geometry,4)+'% of isotropic emission. '+detail())
+ if(!practical()&&(origin==='Simulation'||origin==='Demo'))data.calc.unshift('Source geometry · '+p.distance+' cm at '+(i===5?'±':'')+p.angle+'°. The modeled window intercepts '+f(100*expectation(i,p).geometry,4)+'% of isotropic emission. '+detail())
  let metrics='<div class="metrics">'+data.L.map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'
- let grid='<div class="row"><h3>Measurements</h3><div class="spacer"></div>'+select('tablePick',data.tables.map(t=>t.name),table)+'</div>'+tableHTML(data.tables[table])
+ let grid='<div class="row"><h3>Measurements · '+origin+'</h3><div class="spacer"></div>'+select('tablePick',data.tables.map(t=>t.name),table)+'</div>'+tableHTML(data.tables[table])
  let pick=i===3&&chart===0
- let graph='<div class="row"><h3>Live plot</h3><div class="spacer"></div>'+select('plotPick',data.charts.map(q=>q.title),chart)+'</div><div id="plot" class="chart"></div>'+(pick?'<div class="line">'+select('peakPick',['Low peak','High peak'],peak)+' Select center on curve <button id="fitReset" class="soft">Refit</button></div>':'')
- let body=['<div class="split"><section>'+graph+'</section><section>'+grid+'</section></div>','<div class="pad">'+grid+'</div>','<div class="pad">'+law()+'<ol>'+data.calc.map(a=>'<li>'+a+'</li>').join('')+'</ol><h3>Discussion</h3><p>'+data.discussion+'</p></div>','<div class="pad"><h3>'+lesson().goal+'</h3><p>'+lesson().theory+'</p>'+law()+'<p>'+lesson().quiz[0]+'</p><details><summary>Check your answer</summary><p>'+lesson().quiz[1]+'</p></details><a target="_blank" href="'+$('manual').href+'">Manual · pp. '+lesson().pages+'</a></div>'][tab]
- $('data').innerHTML=metrics+(data.alert&&!job?'<div class="warn">'+data.alert+'</div>':'')+body
+ let graph='<div class="row"><button class="soft" id="svgSave">Save SVG</button><div class="spacer"></div>'+select('plotPick',data.charts.map(q=>q.title),chart)+'</div><div id="plot" class="chart"></div>'+(pick?'<div class="line">'+select('peakPick',['Low peak','High peak'],peak)+' <label>Center V <input type="number" id="fitCenter" aria-label="Fit center in volts" min="0" max="4" step="any" value="'+f(p.centers[(p.iso==='Co-60'?0:2)+peak],4)+'"></label> <button id="fitReset" class="soft">Refit</button></div>':'')
+ let secondary=data.charts[chart===0?1:0]
+ let other=secondary?'<h3>'+secondary.title+'</h3><div id="other" class="chart"></div>':grid
+ let study=i===5?blind()?'<div class="note">Estimate τ after 10 gates in each position. <input id="estimate" aria-label="Estimate in microseconds" type="number" min="0" step="any"> µs <button class="main" id="reveal">Check estimate</button></div>':'<div class="note"><button class="soft" id="trials">Test 30 series</button> '+(submitted===null?'':'Your estimate '+submitted+' µs · model '+p.tau+' µs. ')+trialSummary+'</div>':''
+ if(i===3&&!job&&data.fits[0]&&data.fits[1]&&origin!=='Imported')study='<div class="pad"><button id="unknown" class="soft">Identify a simulated unknown</button></div>'
+ if(i===6&&(!practical()||r.length)){
+  const e=efficiency(p)
+  study='<div class="note"><strong>Model rates · per second</strong> &nbsp; '+f(e.activity,1)+' decays → '+f(e.emitted,1)+' emitted → '+f(e.incident,2)+' incident → '+f(e.rate,3)+' detected before recovery losses.</div>'
+ }
+ let steps=lesson().steps.map(a=>'<li>'+a+'</li>').join('')
+ let body=[
+ '<div class="split"><section>'+graph+'</section><section>'+other+'</section></div>'+study+(i===3?'<section class="pad"><h3>Peak fits · '+origin+'</h3>'+tableHTML(data.tables[0])+'</section>':''),
+ '<div class="pad">'+grid+'</div>',
+ '<div class="pad">'+law()+'<p>'+symbols[i]+'</p><ol>'+data.calc.map(a=>'<li>'+a+'</li>').join('')+'</ol><h3>Discussion</h3><p>'+data.discussion+'</p></div>',
+ '<div class="pad"><h3>'+lesson().goal+'</h3><p>'+lesson().theory+'</p>'+law()+'<p>'+symbols[i]+'</p><p>'+notes[i]+'</p><p>'+lesson().quiz[0]+'</p><details><summary>Check your answer</summary><p>'+lesson().quiz[1]+'</p></details><details><summary>Manual review · '+questions[i].length+' questions</summary><ol>'+questions[i].map(a=>'<li>'+a+'</li>').join('')+'</ol></details><a target="_blank" href="'+$('manual').href+'">Manual · pp. '+lesson().pages+'</a></div>', '',
+ '<div class="pad"><h3>'+lesson().goal+'</h3><p>'+predictions[i]+'</p><ol>'+steps+'</ol><p>Use Single gate to accumulate independent observations. Automatic acquisition follows the complete sequence. Open Measurements for the raw records and Notebook for exports.</p><a target="_blank" href="'+$('manual').href+'">Original manual · pp. '+lesson().pages+'</a></div>'
+ ][tab]
+ $('data').innerHTML=(tab===3||tab===5?'':metrics+(data.alert&&!job?'<div class="warn">'+data.alert+'</div>':''))+body
+ if($('unknown'))$('unknown').onclick=unknownSource
+ if($('other'))plot($('other'),secondary)
+ if($('svgSave'))$('svgSave').onclick=graphFile
+ if($('trials'))$('trials').onclick=trialStudy
+ if($('reveal'))$('reveal').onclick=()=>{
+  let el=$('estimate')
+  if(job||!el.value||!el.checkValidity()||['Sr 1','Sr 2','Both','Background'].some(k=>r.filter(o=>o.row[0]===k).length<10))return toast('Enter a nonnegative estimate after ten gates per position.')
+  if(origin!=='Simulation')return toast('Use simulated gates for a known reference.')
+  submitted=+el.value;controls();scene();update()
+ }
  if($('tablePick'))$('tablePick').onchange=e=>{table=+e.target.value;update()}
  if($('plot')){
  $('plotPick').onchange=e=>{chart=+e.target.value;update()}
- if(pick){$('peakPick').onchange=e=>peak=+e.target.value;$('fitReset').onclick=()=>{p.centers=defaults(3).centers;update()}}
+ if(pick){$('peakPick').onchange=e=>{peak=+e.target.value;update()};$('fitCenter').onchange=e=>{if(e.target.value&&e.target.checkValidity())p.centers[(p.iso==='Co-60'?0:2)+peak]=+e.target.value;update()};$('fitReset').onclick=()=>{p.centers=fitSeeds(p);update()}}
  plot($('plot'),data.charts[chart],pick?x=>{let k=(p.iso==='Co-60'?0:2)+peak;p.centers[k]=x;update();toast(data.fits[k]?'Fit center '+f(data.fits[k].mu,4)+' V':'Fit unresolved. Select the center or use Refit.')}:null)
  }
- if(view===2)drawScreen()
+ if(view===2&&(!job||!$('screen').firstChild))drawScreen()
+}
+function unknownSource(){
+ const cal=calibration(...data.fits)
+ if(!cal)return toast('Select two valid cobalt peaks first.')
+ const seed=(p.seed+700001+(book.challenge||0)*1087)>>>0
+ book.challenge=(book.challenge||0)+1
+ const rng=random(seed),iso=rng()<.5?'Na-22':'Co-60'
+ const q={...p,seed,iso,centers:fitSeeds(p)}
+ const all=series(3,q).filter(o=>o.row[0]===iso)
+ const d=analyze(3,q,all,'Simulation'),fits=d.fits.filter(Boolean)
+ const spectrum=d.charts[0];spectrum.series[0].label='Unknown'
+ modal('Blind spectrum · simulated','<p>Independent run · seed '+seed+' · '+p.gate+' s. Use your cobalt calibration and compare the two candidate patterns.</p><div id="mystery" class="chart"></div><p>Resolved energies · '+(fits.map(k=>{let e=cal.energy(k);return f(e.y)+' ± '+f(e.u)+' keV'}).join(' and ')||'None. Check exposure and geometry.')+'</p><div class="modalActions" id="answers"></div><div class="note" id="evidence">A single feature is insufficient for unique identification.</div>')
+ plot($('mystery'),spectrum)
+ for(let candidate of ['Co-60','Na-22'])$('answers').append(btn('answer'+candidate,candidate,()=>{
+ $('evidence').textContent=(iso===candidate?'Correct choice. ':'The simulated source was '+iso+'. ')+(iso==='Na-22'?'Look for annihilation near 511 keV and the 1274.537 keV nuclear transition.':'The reference lines are 1173.228 and 1332.492 keV.')+(fits.length<2?' The spectrum was under-resolved.':'')
+ },null,'outline'))
+ $('answers').append(btn('unknownCSV','Raw CSV',()=>download('simulated-unknown-'+seed+'.csv',['BLV_V,mode,counts',...all.map(o=>o.row.slice(1).join(','))].join('\n'),'text/csv'),null,'soft'))
 }
 function guide(){
  let l=lesson()
  modal('Experiment 0'+i+' · Guide','<h3>'+l.goal+'</h3><ol>'+l.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+law()+'<p>'+l.theory+'</p><div class="note">The demo is a seeded example. Drag the source in Top view, or adjust distance and angle under the bench. Scan & compare records repeated gates separately. A new automatic run replaces the main measurements. Single gates accumulate after the first acquisition. Save before changing physical parameters. Time is accelerated.</div><a href="'+$('manual').href+'" target="_blank">Read original pages '+l.pages+'</a>')
 }
 function equipmentList(){
- const ids=[null,[13,14],[4,0,11],p.mode==='SCA'?[9,0,5,6,7,8,11]:[3,0,4],[10,5,0,6,7,8,9,11],[15,1,2],[16,1,2]][i]
+ const ids=[null,[13,14],[4,0,6,11],p.mode==='SCA'?[9,0,4,5,6,7,8,11,12]:[3,0,4],[10,5,0,6,7,8,9,11],[15,1,2],[16,1,2]][i]
  const descriptions=[null,
  'A magnetic holder aligns a digital GM sensor with a generic beta sample. P7300269 informs this layout. The manual specifies counting intervals and leaves the isotope unspecified.',
  'A Na-22 sample faces the NaI(Tl) crystal. The red supply readout is in volts. The separate scaler counts pulses above threshold. The manual scan covers 800–1000 V.',
@@ -297,28 +488,48 @@ function equipmentList(){
  const link=(url,title)=>'<a target="_blank" rel="noopener" href="'+url+'">'+title+' ↗</a>'
  const entries=ids.map((id,j)=>{
   const e=equipment[id]
-  return '<details '+(j?'':'open')+'><summary>'+e.name+' · '+(e.article||'Teaching model')+'</summary><p>'+(e.dimensions||'Dimensions unverified')+'. '+e.characteristics+'</p><p>'+e.model+'</p><p>'+e.verification+'</p>'+link(e.manufacturer?e.url:id===16?e.url:$('manual').href,e.manufacturer|| (id===16?'PHYWE comparison':'Lab manual'))+(e.photo?' · '+link(e.photo,'Setup or instrument photo'):'')+'</details>'
+  return '<details '+(j?'':'open')+'><summary>'+e.name+' · '+(e.article||'Teaching model')+'</summary><p><strong>'+e.function+'</strong> · '+e.representedControls+(e.interfaces?' · '+e.interfaces:'')+'</p><p>'+(e.dimensions||'Dimensions unverified')+'. '+e.characteristics+'</p><p>'+e.model+'</p><p>'+e.verification+'</p>'+link(e.manufacturer?e.url:id===16?e.url:$('manual').href,e.manufacturer|| (id===16?'PHYWE comparison':'Lab manual'))+(e.photo?' · '+link(e.photo,'Setup or instrument photo'):'')+'</details>'
  }).join('')
  modal('Equipment · '+lesson().short,'<p>'+descriptions+'</p><p class="note">These original models use schematic dimensions and cable routes. The university equipment models have not been confirmed.</p>'+entries+'<p>'+link('equipment.json','Full database')+' · '+link($('manual').href,'Manual')+'</p>')
 }
 function files(){
  if(job||busy)return toast('Stop the acquisition before managing records.')
- modal('Lab notebook','<h3>'+lesson().title+' · '+r.length+' records</h3><p>'+origin+' · '+p.gate+' s gates · Seed '+p.seed+'</p><div class="modalActions" id="fileActions"></div><h3>Student measurements</h3><p>Import a raw CSV using the current settings and gate time. This replaces the displayed records. Save the current run first if needed.</p><div class="note">'+schemas[i].join(',')+'</div><p>Use the raw CSV export as a template. Modes are gross or background. Use a decimal point. No identifying information.</p><input id="csv" type="file" accept=".csv,text/csv"><p id="msg" role="status"></p>')
+ let saved=[]
+ try{saved=JSON.parse(localStorage.getItem(key())||'[]')}catch{}
+ const list=()=>saved.map((s,k)=>'Run '+(saved.length-k)+' · '+s.origin+' · '+s.r.length+' rows · '+s.p.distance+' cm · '+s.p.angle+'°')
+ modal('Lab notebook','<h3>'+lesson().title+' · '+r.length+' records</h3><p>'+origin+' · '+p.gate+' s gates · Seed '+p.seed+'</p><div id="savedList"></div><div class="modalActions" id="fileActions"></div><h3>Student measurements</h3><p>Import a raw CSV using the current settings and gate time. This replaces the displayed records. Save the current run first if needed.</p><div class="note">'+schemas[i].join(',')+'</div><p>Use the raw CSV export as a template. Modes are gross or background. Use a decimal point. No identifying information.</p><input id="csv" type="file" accept=".csv,text/csv"><p id="msg" role="status"></p>')
+ function showList(){
+  $('savedList').innerHTML=(responseNote?'<p>Prediction · '+escapeText(responseNote)+'</p>':'')+(reflection?'<p>Interpretation · '+escapeText(reflection)+'</p>':'')+(saved.length?'<div class="line">'+select('savePick',list(),0)+'<button class="soft" id="compareSaved">Compare</button></div><div id="comparison"></div>':'')
+  if($('compareSaved'))$('compareSaved').onclick=()=>{
+   let s=saved[+$('savePick').value]
+   if(blind()||s.track==='Practical'&&i===5&&s.submitted===null)return $('msg').textContent='Finish the blind estimate in both runs first.'
+   let old=analyze(i,s.p,s.r,s.origin)
+   $('comparison').innerHTML=tableHTML({head:['Metric','Current','Saved'],rows:data.L.map(([k,x],j)=>[k,String(x),String(old.L[j]?.[1]??'—')])})
+  }
+ }
+ showList()
  let name='lab-0'+i+'-'+origin.replace(/ /g,'-'),save=(suffix,rows)=>download(name+suffix+'.csv',rows.map(q=>q.map(x=>Number.isNaN(x)?'':x).join(',')).join('\n'),'text/csv')
- const report=()=>download(name+'.html','<!doctype html><meta charset="utf-8"><title>'+lesson().title+'</title><style>body{max-width:920px;margin:4% auto;font:16px/1.5 system-ui;color:#16315a}td,th{border:1px solid #ddd;text-align:right;padding:5px}table{border-collapse:collapse;font-size:12px}pre{white-space:pre-wrap}tr{break-inside:avoid}</style><h1>'+lesson().title+'</h1>'+origin+' · '+r.length+' records · Manual pp. '+lesson().pages+'<p>'+lesson().goal+'</p>'+law()+'<p>'+data.L.map(q=>q.join(' = ')).join(' · ')+'</p><strong>'+data.alert+'</strong><ol>'+data.calc.map(q=>'<li>'+q+'</li>').join('')+'</ol><p>'+data.discussion+'</p>'+data.charts.map((g,j)=>{let div=document.createElement('div');div.id='report'+j;div.style.cssText='width:800px;height:300px;position:absolute;left:-10000px';document.body.append(div);plot(div,g);let html='<h3>'+g.title+'</h3>'+g.series.map(a=>a.label).join(' / ')+(div.querySelector('svg')?.outerHTML||'');div.remove();return html}).join('')+'<h2>Settings</h2><pre>'+JSON.stringify(p,null,2)+'</pre>'+data.tables.map(t=>'<h3>'+t.name+'</h3>'+tableHTML(t)).join(''),'text/html')
+ const report=(print=false)=>{let html='<!doctype html><meta charset="utf-8"><title>'+lesson().title+'</title><style>body{max-width:920px;margin:4% auto;font:16px/1.5 system-ui;color:#16315a}td,th{border:1px solid #ddd;text-align:right;padding:5px}table{border-collapse:collapse;font-size:12px}pre{white-space:pre-wrap}tr,svg,h3{break-inside:avoid}svg text{text-anchor:middle;font:11px Arial}text[text-anchor=end]{text-anchor:end}h1,h2,h3{color:#1455b9}table{width:100%}</style><header>Vibe Physics AI · Nuclear Virtual Lab · '+track+'</header><h1>'+lesson().title+'</h1>'+origin+' · '+r.length+' records · Manual pp. '+lesson().pages+'<p>'+lesson().goal+'</p>'+law()+'<p>'+symbols[i]+'</p><p>Prediction · '+escapeText(responseNote)+'</p><p>Interpretation · '+escapeText(reflection)+'</p><p>'+data.L.map(q=>q.join(' = ')).join(' · ')+'</p><strong>'+data.alert+'</strong><ol>'+data.calc.map(q=>'<li>'+q+'</li>').join('')+'</ol><p>'+data.discussion+'</p>'+data.charts.map((g,j)=>{let div=document.createElement('div');div.id='report'+j;div.style.cssText='width:800px;height:300px;position:absolute;left:-10000px';document.body.append(div);plot(div,g);let html='<h3>'+g.title+'</h3>'+g.series.map(a=>a.label).join(' / ')+(div.querySelector('svg')?.outerHTML||'');div.remove();return html}).join('')+'<h2>Settings</h2><pre>'+escapeText(JSON.stringify({...p,tau:blind()?'withheld':p.tau,streamStart:sequence},null,2))+'</pre>'+data.tables.map(t=>'<h3>'+t.name+'</h3>'+tableHTML(t)).join('')
+ if(print){const frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-1500px;width:1000px;height:740px';frame.onload=()=>{frame.contentWindow.print();setTimeout(()=>frame.remove(),5000)};frame.srcdoc=html;document.body.append(frame)}
+ else download(name+'.html',html,'text/html')
+ }
  $('fileActions').replaceChildren(...[
- ['Save locally',()=>{try{localStorage.setItem(key(),JSON.stringify({p,r,origin,book:{...book,previous:null}}));$('msg').textContent='Saved in this browser.'}catch{$('msg').textContent='Storage unavailable. Export CSV instead.'}}],
- ['Restore',()=>{let obj=JSON.parse(localStorage.getItem(key())||'null');if(!obj)return $('msg').textContent='No saved run here.';({p,r,origin}=obj);p={...defaults(i),...p};book=obj.book||newBook();close();controls();scene();update()}],
- ['Replay',()=>{let a=r.slice(),j=0;close();r=[];job={kind:'replay'};actions();delay=setInterval(()=>{r.push(...a.slice(j,j+Math.ceil(a.length/34)));j=r.length;if(j>=a.length)stop();else update()},94)}],
+ ['Save locally',()=>{try{
+   let next=[structuredClone(saveState()),...saved]
+   localStorage.setItem(key(),JSON.stringify(next));saved=next;showList();$('msg').textContent='Saved in this browser.'
+ }catch{$('msg').textContent='Storage unavailable. Export CSV instead.'}}],
+ ['Restore',()=>{let obj=saved[+$('savePick')?.value];if(!obj)return $('msg').textContent='No saved run here.';if(!permit())return;obj.book.previous=book.previous;close();restore(obj)}],
+ ['Replay',()=>{if(!r.length)return;book.previous=structuredClone(snapshot());let a=r.slice(),j=0;close();r=[];job={kind:'replay'};actions();delay=setInterval(()=>{r.push(...a.slice(j,j+Math.ceil(a.length/34)));j=r.length;if(j>=a.length)stop();else update()},94)}],
  ['Raw CSV',()=>save('-raw',[schemas[i],...r.map(q=>q.row)])],
  ['Table CSV',()=>save('-analysis',[data.tables[table].head,...data.tables[table].rows])],
- ['Report HTML',report],['Clear records',()=>{close();clear()}]
+ ['Report HTML',()=>report()],['Clear records',()=>{if(permit()){close();clear()}}],['Print / PDF',()=>{close();report(true)} ]
  ].map(([l,fn],j)=>btn('file'+j,l,fn,null,j===5?'main':'outline')))
- if(book.previous)$('fileActions').append(btn('previousRun','Previous geometry run',()=>{
-  ;({p,r,origin}=book.previous);book.previous=null;close();tab=0;controls();scene();update()
+ if(book.previous)$('fileActions').append(btn('previousRun','Previous run',()=>{
+  let prior=book.previous;book.previous=structuredClone(snapshot());close();restore(prior)
  },null,'outline'))
- if(book.sets.length)$('fileActions').append(btn('exportSweeps','Scan CSV',()=>download('lab-0'+i+'-scans.csv',surveyCSV(i,book.sets),'text/csv'),null,'outline'))
- $('csv').onchange=async e=>{try{let file=e.target.files[0];if(!file)return;if(file.size>1000000)throw Error('CSV exceeds 1 MB.');r=parseCSV(i,await file.text());origin='Imported';close();update();toast('Imported student measurements')}catch(e){$('msg').textContent=e.message}}
+ if(book.sets.length&&!blind())$('fileActions').append(btn('exportSweeps','Scan CSV',()=>download('lab-0'+i+'-scans.csv',surveyCSV(i,book.sets),'text/csv'),null,'outline'))
+ if(blind()){$('csv').disabled=true;$('msg').textContent='Use Free mode for imported rates. Practical mode uses a simulated hidden recovery time.'}
+ $('csv').onchange=async e=>{try{let file=e.target.files[0];if(!file)return;if(file.size>1000000)throw Error('CSV exceeds 1 MB.');let rows=parseCSV(i,await file.text());if(!permit())return;emptyRun();r=rows;origin='Imported';close();controls();scene();update();toast('Imported student measurements')}catch(e){$('msg').textContent=e.message}}
 }
 async function help(){
  let t=tutor(i,p,data,r,origin,equipment)
@@ -329,15 +540,20 @@ async function help(){
  $('ask').onclick=()=>ask($('question').value);ask('Check setup')
  if(document.body.hasAttribute('data-local-server'))try{use=(await (await fetch('./tutor')).json()).available;if(use&&$('engine'))$('engine').textContent='Local AI · constrained retrieval'}catch{}
 }
-for(let [id,txt,ic,fn] of [['manual','Manual','book'],['files','Notebook','files',files],['guide','Lab guide','guide',guide],['reset','Reset to demo','reset',()=>switchTo(i,true)],['tutor','Physics tutor','tutor',help],['equip','Equipment','info',equipmentList],['close','Close','close',close]])fill(id,txt,ic,fn)
+for(let [id,txt,ic,fn] of [['manual','Manual','book'],['files','Notebook','files',files],['guide','Lab guide','guide',guide],['reset','Reset experiment','reset',()=>{if(permit())switchTo(i,true)}],['tutor','Physics tutor','tutor',help],['equip','Equipment','info',equipmentList],['close','Close','close',close]])fill(id,txt,ic,fn)
 if(stage.top){
  $('stage').title='Drag the source to position it. Drag elsewhere to orbit.'
- const topBtn=btn('overhead','Top view',()=>{if(view!==0){view=0;scene()}topBtn.textContent=stage.top()?'3D view':'Top view'},'cube')
+ const topBtn=btn('overhead','Top view',()=>{if(view!==0){view=0;scene()}topBtn.textContent=stage.top()?'3D view':'Top view';$('inset').hidden=topBtn.textContent==='3D view'||i!==3||p.mode!=='SCA'},'cube')
  $('equip').after(topBtn)
 }
 for(let [ic,label,fn] of [['minus','Zoom out',()=>stage.zoom(1.15)],['plus','Zoom in',()=>stage.zoom(.86)],['home','Reset view',()=>{if($('overhead'))$('overhead').textContent='Top view';stage.frame();scene()}],['full','Full screen',()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('.scene').requestFullscreen?.()]]){if(!stage.top&&ic!=='full')continue;let b=btn(ic,'',fn,ic,'icon');b.title=label;b.setAttribute('aria-label',label);document.querySelector('.tools').append(b)}
 window.addEventListener('resize',()=>{if(data)update()})
-switchTo(Math.max(1,Math.min(6,parseInt(location.hash.slice(1))||1)))
+function openExperiment(){
+ const j=Math.max(1,Math.min(6,parseInt(location.hash.slice(1))||1))
+ if(j!==i||!p)switchTo(j)
+}
+window.addEventListener('hashchange',openExperiment)
+openExperiment()
 
 // Geometry controls and independent comparison notebook
 function setupGeometry(){
@@ -369,8 +585,9 @@ function setupGeometry(){
 function showGeometry(q){
  for(let k of ['distance','angle']){$(k).value=q[k];$(k+'N').value=q[k]}
  const a=expectation(i,q)
- $('expectedRate').textContent=f(a.rate,a.rate<1?3:2)+' cps'
- $('expectedRate').title=context(i,q)+' · Window fraction '+f(a.geometry*100,4)+'% · '+f(a.rate*q.gate,2)+' counts per gate'
+ $('expectedRate').closest('.prediction').hidden=practical();$('surveyButton').disabled=!!job||!!busy||blind()
+ $('expectedRate').textContent=practical()?'':f(a.rate,a.rate<1?3:2)+' cps'
+ $('expectedRate').title=practical()?'':context(i,q)+' · Window fraction '+f(a.geometry*100,4)+'% · '+f(a.rate*q.gate,2)+' counts per gate'
 }
 function moveSource(q,commit){
  const canMove=!busy&&!job&&!(i===4&&p.train==='Periodic')
@@ -384,13 +601,12 @@ function moveSource(q,commit){
   if(origin==='Imported'||origin==='Manual example'){
    showGeometry(p);stage.reposition(p);toast('Reset to the simulation before moving an imported or manual dataset.');return
   }
-  book.previous={p:structuredClone(p),r,origin}
-  toast('Previous run kept in Notebook. Showing a simulated preview.')
+  if(!permit()){showGeometry(p);stage.reposition(p);return}
  }
  p=next
- origin='Demo'
- r=series(i,p)
- update()
+ if(origin==='Demo')r=series(i,p)
+ else emptyRun()
+ controls();scene();update()
 }
 function defaultLimits(axis){
  let spec=choices(i,p).find(v=>v[0]===axis)

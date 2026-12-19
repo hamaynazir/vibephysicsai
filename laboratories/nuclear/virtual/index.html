@@ -9,17 +9,17 @@
 </div></header>
 <main class="shell">
 <nav id="nav" aria-label="Experiments"></nav>
-<section id="title"><div><small id="number"></small><h1></h1></div><div class="spacer"></div><button id="guide"></button><button id="reset" class="icon"></button></section>
+<section id="title"><div><small id="number"></small><h1></h1></div><div class="spacer"></div><select id="track" aria-label="Learning mode"><option>Demonstration</option><option>Guided</option><option>Free</option><option>Practical</option></select><button id="guide"></button><button id="reset" class="icon"></button></section>
 <div id="work">
 <div class="rig"><section class="scene">
-<div id="stage"></div><div class="sceneBar"><span id="status"></span><span id="dragHint">Drag source to reposition</span><div id="views" class="seg"></div></div>
-<div id="screen" hidden></div>
+<div id="stage"><span id="dimension" hidden></span></div><div class="sceneBar"><span id="status"></span><span id="dragHint">Drag source</span><div id="views" class="seg"></div></div>
+<button id="inset" aria-label="Explore detector cutaway"></button><div id="screen" hidden></div>
 <div class="sceneFoot"><button id="equip"></button><span class="spacer"></span><div class="tools"></div></div>
-</section><div id="station" role="group" aria-label="Instrument controls"></div><div id="geometryPanel"></div></div>
-<aside><div class="row"><h2 id="controlsTitle">Acquisition</h2><span class="spacer"></span><div class="seg" id="learningMode"></div></div>
-<div id="controls"></div><div id="actions"></div><progress value="0" max="1" hidden></progress></aside>
+</section><details id="shortcuts"><summary>Instrument controls</summary><div id="station" role="group" aria-label="Instrument controls"></div></details><div id="geometryPanel"></div></div>
+<aside><div class="row"><h2 id="controlsTitle">Acquisition</h2><span class="spacer"></span><select id="speed" aria-label="Playback speed"><option value="fast">Fast</option><option value="10">10×</option><option value="1">1× real time</option></select></div>
+<div id="controls"></div><div id="live" aria-live="polite"></div><div id="actions"></div><progress value="0" max="1" hidden></progress></aside>
 </div>
-<section id="results"><div id="tabs" class="row"></div><div id="data"></div></section>
+<div id="journey"></div><section id="results"><div id="tabs" class="row"></div><div id="data"></div></section>
 <footer>University of Sulaimani · Fourth-year nuclear physics <span>Software simulation only</span></footer>
 </main>
 <dialog><div class="row"><h2 id="modalTitle"></h2><span class="spacer"></span><button id="close" class="icon"></button></div><div id="modal"></div></dialog>

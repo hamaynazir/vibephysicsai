@@ -29,3 +29,103 @@ dialog{border:0;border-radius:19px;padding:25px;max-width:min(94vw,598px);width:
 @media(max-width:1260px){#dragHint{display:none}}
 @media(max-width:540px){.survey .legend{min-height:32px}.survey .chart{height:284px}}
 #station{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:9px 15px;background:#f7faff;border-bottom:1px solid var(--line)}#station button{font-size:12px;min-height:31px;color:#324e73;padding:5px 10px}#station button:first-child{color:#155ccc;background:#e6efff}#station button:hover{background:#dbeaff}#adjust .line{display:flex;justify-content:space-between}#adjust input[type=range]{width:100%;margin-top:16px}@media(max-width:600px){#station{padding:6px;gap:1px}#station button{font-size:11px;padding:5px 7px}}
+
+/* V2 • instrument workspace */
+[hidden]{display:none!important}
+body{background:linear-gradient(#f5f9ff,#edf3fb 780px,#f7faff);color:#112545}
+.shell{width:min(96%,1510px)}
+.head{height:60px}
+nav{margin-top:14px}
+#title{margin:17px 0}
+#work{grid-template-columns:minmax(0,1fr) clamp(290px,24vw,360px);gap:14px;align-items:start}
+.scene:before{display:none}
+.rig .scene{min-height:clamp(392px,34vw,550px)}
+#stage.internal{background:radial-gradient(ellipse at center,#fff,#dae7f4)!important}
+#stage canvas{animation:fadeIn .32s ease}
+#inset{position:absolute;bottom:60px;right:2%;width:26%;max-width:264px;display:block;background:#ffffffed;border:1px solid #c6d6e8;box-shadow:0 3px 9px #253d5f23;padding:7px 10px;text-align:left;font-size:12px;color:#23395b}
+#inset:hover{background:white;transform:translateY(-2px)}
+#inset svg{display:block;width:100%;font-size:10px;fill:#254265}
+#shortcuts{font-size:12px;color:#234779}
+#shortcuts summary{padding:7px 17px;background:#f5f9ff;border-bottom:1px solid #e0e8f2}
+#shortcuts[open] summary{border-bottom:0}
+#dragHint{background:#ffffffd6;border-radius:6px;padding:5px 9px;color:#223959}
+#live{font-size:12px;color:#375575;background:#f0f6ff;padding:8px 10px;border-radius:8px;line-height:1.45}
+aside{padding:18px;gap:14px;min-height:100%}
+#speed,#track{font-weight:600;color:#205bc3}
+#controls{gap:11px}
+#controlsTitle{font-size:19px}
+#controls details[open]{max-height:305px;overflow:auto;padding-right:6px}
+#journey{display:flex;background:white;border:1px solid var(--line);border-radius:14px;margin-top:13px;justify-content:space-evenly;padding:8px;gap:5px}
+#journey button{flex:1;font-size:13px;gap:8px;color:#415a7c}
+#journey span{border:1px solid #c9dbef;background:#f5f9ff;border-radius:99px;width:25px;height:25px;line-height:23px}
+#journey .current{color:var(--blue);background:#edf4ff}
+#journey .current span{color:white;background:var(--blue);border-color:var(--blue)}
+#results{margin-top:13px}
+#tabs{gap:14px;flex-wrap:wrap}
+#tabs button{min-height:48px}
+.metrics b{font-size:clamp(17px,1.46vw,23px)}
+#data .split{grid-template-columns:1fr 1fr}
+#data .split .row{flex-wrap:wrap}
+#data .pad{border-top:1px solid #e0e8f2}
+#screen{background:#fff}
+#screen canvas{display:block;max-height:330px}
+.scene[data-view="2"] #overhead,.scene[data-view="2"] #plus,.scene[data-view="2"] #minus,.scene[data-view="2"] #home{display:none}
+@keyframes fadeIn{from{opacity:.1}to{opacity:1}}
+@media(max-width:1100px){
+ #journey button{padding:5px;gap:5px;font-size:12px}
+ #tabs button svg,#dragHint{display:none}
+ #inset{bottom:55px;width:24%;font-size:11px}
+ #tabs{gap:8px;padding:0 10px}
+ #tabs button{font-size:13px}
+}
+@media(max-width:870px){
+ #work,#data .split{grid-template-columns:1fr}
+ #journey{flex-wrap:wrap}
+ .rig .scene{min-height:0;height:55vw}
+ .scene[data-view="2"]{height:490px}
+ #tabs button{min-height:38px}
+ #tabs .spacer,#export{display:none}
+ .metrics div{padding:0 12px;flex:1 1 32%;min-width:120px}
+ .rig{display:block}
+ #screen{overflow:auto;padding-bottom:64px}
+}
+@media(max-width:650px){
+ .shell{width:95%}
+ #title{flex-wrap:wrap;gap:5px}
+ #title>div:first-child{width:100%}
+ #title>.spacer{display:none}
+ #title #guide{font-size:12px;padding:5px 10px;gap:5px}
+ #title #reset{margin-left:auto}
+ #title{margin:12px 0}
+ #inset{display:none}
+ .rig .scene{height:clamp(275px,63vw,385px)}
+ .rig .scene[data-view="2"]{height:506px}
+ .rig .scene[data-view="2"] #screen .chart{height:255px}
+ #tabs{gap:3px;justify-content:space-around;padding:3px}
+ #tabs button{font-size:12px;padding:5px}
+ #journey span{display:none}
+ #journey button{min-height:33px}
+ #screen canvas{height:220px!important;margin-top:58px}
+ #controls details[open]{max-height:none}
+ .head .brand{font-size:17px}
+ #nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;gap:3px}
+ #nav button{font-size:11px;gap:4px;padding:4px}
+ #nav button svg{display:none}
+ .pad .row{flex-wrap:wrap}
+ .metrics div{min-width:45%}
+ #geometryPanel{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+
+.chain{display:flex;align-items:center;justify-content:space-evenly;margin-top:9px;gap:6px;background:#eff4fb;border-radius:7px;padding:5px}
+.chain span{flex:1;border-radius:6px;padding:5px;text-align:center;font-size:12px}
+.flow{color:#075775;background:#d8eef8;animation:propagate 3s ease-in-out infinite;animation-delay:calc(.36s * var(--pos))}
+.break{background:#ffe1cd;color:#853503}
+@keyframes propagate{0%,24%,100%{color:#155b7e;background:#d8eef8}12%{background:#1263eb;color:white}}
+#screen .chain+.chart{height:calc(100% - 135px);min-height:183px}
+#stage.internal .pin{font-size:13px}
+.scene[data-experiment="3"] #dragHint{display:none}
+@media(max-width:650px){.chain span{padding:5px 1px;font-size:10px}.chain{gap:2px}#screen .chain+.chart{height:220px!important}}
+
+#dimension{position:absolute;display:flex;pointer-events:none;align-items:center;gap:3px;color:#173e77;font-size:12px;font-weight:650;white-space:nowrap;text-shadow:0 0 4px #fff,0 0 4px #fff}#dimension:before,#dimension:after{content:'';height:8px;flex:1;background:#255da8;clip-path:polygon(0 50%,7px 0,7px 40%,100% 40%,100% 60%,7px 60%,7px 100%)}#dimension:after{transform:scaleX(-1)}

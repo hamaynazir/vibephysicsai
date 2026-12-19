@@ -1,3 +1,4 @@
+import {daylight,studioMap} from './studio.js'
 import {fallback} from './schematic.js'
 import {instruments} from './instruments.js'
 import * as T from '../../../vendor/three.module.js'
@@ -12,15 +13,39 @@ function texture(w,h,paint){
 }
 export function bench(host,click,onMove){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(28,1,.1,100)
+ if(location.search.includes('renderer=2d'))return fallback(host,click,onMove)
  let renderer
- try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch{return fallback(host,click)}
+ try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch{return fallback(host,click,onMove)}
+ daylight(host)
+ const env=texture(512,256,studioMap)
+ env.mapping=T.EquirectangularReflectionMapping
+ scene.environment=env;scene.environmentIntensity=.94
  let canvas=renderer.domElement
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));host.prepend(canvas)
  const controls=new OrbitControls(cam,canvas)
  controls.enablePan=false;controls.enableDamping=true;controls.minDistance=3;controls.maxDistance=32
  controls.maxPolarAngle=Math.PI*.494;controls.minPolarAngle=.25
- const light=(x,y,z,k,c=0xffffff)=>{let l=new T.DirectionalLight(c,k);l.position.set(x,y,z);scene.add(l)}
- scene.add(new T.HemisphereLight(0xf6faff,0xc5d0e0,1.85));light(3,8,6,2.05);light(-6,4,-4,2.1,0xdaedff);light(-5,1,1,.6)
+ const light=(x,y,z,k,c=0xffffff)=>{let l=new T.DirectionalLight(c,k);l.position.set(x,y,z);scene.add(l);return l}
+ scene.add(new T.HemisphereLight(0xf6faff,0xc5d0e0,.75));light(4,5,7,.94);light(-6,4,-4,1.9,0xdaedff)
+ const key=light(-5,10,4,1.68,0xfff8eb)
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+ renderer.shadowMap.autoUpdate=false
+ key.castShadow=true
+ const res=host.clientWidth<650?512:1024
+ key.shadow.mapSize.set(res,res)
+ Object.assign(key.shadow.camera,{left:-7,right:7,bottom:-6,top:6,near:1,far:25})
+ key.shadow.camera.updateProjectionMatrix()
+ key.shadow.bias=-.00025;key.shadow.normalBias=.018;key.shadow.radius=3
+ const floor=new T.Mesh(new T.PlaneGeometry(17,12),new T.ShadowMaterial({color:0x1c273a,opacity:.27,depthWrite:false}))
+ floor.rotation.x=-Math.PI/2;floor.position.y=-.005;floor.receiveShadow=true;floor.renderOrder=-1;scene.add(floor)
+ const alloy=texture(512,256,a=>{
+  for(let j=0;j<256;j++){
+   let v=231+Math.round(6*Math.sin(j*82.61)+3*Math.cos(j*23.9))
+   a.fillStyle='rgb('+v+','+v+','+v+')';a.fillRect(0,j,512,1)
+  }
+ })
+ alloy.wrapS=alloy.wrapT=T.RepeatWrapping
+ let shadowKey=''
  let objects=new T.Group();scene.add(objects)
  let mounts=[],overhead=false,drag=null
  let labels=[],moving=[],rig,idx,state,mode='Bench',focus='',target,eye,run=false,evt=[],dirty=true,last=0
@@ -29,7 +54,11 @@ export function bench(host,click,onMove){
   let g=new T.Group();parent.add(g);g.position.set(x,y,z);g.name=name;return g
  }
  function mesh(g,geo,m,x,y,z){
-  let o=new T.Mesh(geo,m.isMaterial?m:new T.MeshStandardMaterial({color:m,metalness:m===steel?.47:.12,roughness:m===steel?.26:.48}));o.position.set(x,y,z);g.add(o);return o
+  const brushed=[steel,0xa2b1c2].includes(m)
+  const mat=m.isMaterial?m:new T.MeshStandardMaterial(brushed?{color:0xe0e1e2,map:alloy,metalness:.81,roughness:.2}:{color:m,metalness:.14,roughness:.49})
+  let o=new T.Mesh(geo,mat);o.position.set(x,y,z);g.add(o)
+  if(mat.isMeshStandardMaterial&&!mat.transparent){o.receiveShadow=true;o.castShadow=true}
+  return o
  }
  function box(g,x,y,z,w,h,d,c,r=0){
   let geo
@@ -69,7 +98,11 @@ export function bench(host,click,onMove){
   const pin={el,pos:vec(x,y,z),side};labels.push(pin);return pin
  }
  function socket(g,x,y,z,c=navy){
-  cyl(g,x,y,z,.145,.07,c,'z');cyl(g,x,y,z+.08,.1,.14,steel,'z');cyl(g,x,y,z+.16,.068,.03,black,'z')
+  cyl(g,x,y,z,.145,.07,c,'z')
+  cyl(g,x,y,z+.075,.112,.133,steel,'z')
+  for(let k=0;k<4;k++)cyl(g,x,y,z+.066+k*.025,.12,.011,k%2?steel:0x555f69,'z')
+  cyl(g,x,y,z+.16,.083,.03,black,'z')
+  cyl(g,x,y,z+.18,.034,.016,0xb88a43,'z')
  }
  function knob(g,x,y,z,r){
   cyl(g,x,y,z,r*1.1,.05,steel,'z');cyl(g,x,y,z+.11,r,.22,navy,'z')
@@ -112,7 +145,10 @@ export function bench(host,click,onMove){
  const visual=d=>.76+1.79*Math.log1p(d)/Math.log(16)
  function reposition(q){
   if(mode!=='Bench')return
+  const stamp=[idx,q.iso,q.source,q.position,q.angle,q.distance,focus].join('|')
+  if(stamp!==shadowKey){renderer.shadowMap.needsUpdate=true;shadowKey=stamp}
   rig?.place(q)
+  document.getElementById('dimension').textContent=q.distance+' cm'
   let range=visual(q.distance)
   for(let {g,side,points,pin,line} of mounts){
    let a=side*q.angle*Math.PI/180
@@ -135,6 +171,16 @@ export function bench(host,click,onMove){
    if(['Both','Sr 2'].includes(state.position))source(-4,.69,'Sr 2',1)
   }else if(state.source==='Source on'&&!(idx===4&&state.train==='Periodic'))source(-4,0,'Source')
   rig.init();rig.focus(focus);reposition(state)
+  if(!reduced&&mounts.length){
+   const spark=mesh(objects,new T.SphereGeometry(.066,10,8),new T.MeshBasicMaterial({color:0xffca34}),0,0,0)
+   spark.visible=false;spark.raycast=()=>{}
+   moving.push(t=>{
+    const fraction=(performance.now()-evt[1])/190
+    spark.visible=!!(run&&!focus&&fraction>=0&&fraction<1)
+    if(spark.visible){const src=mounts[evt[0]%mounts.length].g.position
+     spark.position.set(src.x+(-2.348-src.x)*fraction,1.432,src.z*(1-fraction))}
+   })
+  }
  }
  function inside(){
   const gm=[1,5,6].includes(idx),g=group(objects,0,1.3,0,'Detector')
@@ -165,6 +211,7 @@ export function bench(host,click,onMove){
   for(let j=0;j<45;j++){
    let o=mesh(g,new T.SphereGeometry(.05,8,8),new T.MeshBasicMaterial({color:j%3?0x087cff:orange}),0,0,0)
    moving.push(t=>{
+    if((state.source==='Background'||(idx===5&&state.position==='Background'))&&j>8){o.visible=false;return}
     if(idx===4&&(!state.power||state.train==='Periodic')){o.visible=false;return}
     let q=t%1
     if(gm){let r=j%3?Math.max(0,.78-2*q):.85*q
@@ -178,17 +225,17 @@ export function bench(host,click,onMove){
   moving.forEach(f=>f(gm?.165:.645))
  }
  function clear(){
-  mounts=[]
-  objects.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});objects.clear()
+  renderer.shadowMap.needsUpdate=true;mounts=[]
+  objects.traverse(o=>{o.geometry?.dispose();if(o.material?.map!==alloy)o.material?.map?.dispose();o.material?.dispose()});objects.clear()
   labels.forEach(x=>x.el.remove());labels=[];moving=[];rig=null
  }
  function frame(name=''){
-  focus=name;rig?.focus(name)
-  let aspect=host.clientWidth/host.clientHeight,dist=Math.max(mode==='Bench'?12.7:8.85, (mode==='Bench'?12.55:10.1)/(.495*aspect))
+  renderer.shadowMap.needsUpdate=true;focus=name;rig?.focus(name)
+  let aspect=host.clientWidth/host.clientHeight,dist=Math.max(mode==='Bench'?12.1:8.85, (mode==='Bench'?11.92:10.1)/(.495*aspect))
   let a=labels.find(q=>q.el.textContent===name)
   if(overhead)dist=Math.max(dist,14)
-  target=a?a.pos.clone():mode==='Bench'&&!overhead?vec(.19,1.13,.1):vec(0,1.13,0);if(a)target.y=name==="NIM rack"||name==="Count logger"?1.48:1.24
-  eye=target.clone().add((mode==='Bench'?(overhead?vec(0,14,3.75):a?vec(.42,name==='GM counter'?9:2,13):vec(idx===4?1.45:3.4,idx===4?4.9:4.58,13)):vec(.55,1.1,14)).normalize().multiplyScalar(a?Math.max(name==='NIM rack'?8.85:8.4,10.6/aspect):dist))
+  target=a?a.pos.clone():mode==='Bench'&&!overhead?idx===3&&state.mode==='SCA'?vec(.03,1.3,-.42):vec(.14,1.12,.08):vec(0,1.13,0);if(a)target.y=name==="NIM rack"?1.68:name==="Count logger"?1.48:1.24
+  eye=target.clone().add((mode==='Bench'?(overhead?vec(0,14,3.75):a?vec(.42,name==='GM counter'?9:2,13):idx===3&&state.mode==='SCA'?vec(.6,5.65,13):vec(idx===4?1.45:2.6,idx===4?4.9:5.3,13)):vec(.55,1.1,14)).normalize().multiplyScalar(a?Math.max(name==='NIM rack'?9.5:8.4,(name==='NIM rack'&&idx===3?16.2:10.6)/aspect):dist))
   if(reduced||!cam.position.z){cam.position.copy(eye);controls.target.copy(target)}
   dirty=true
  }
@@ -254,25 +301,38 @@ export function bench(host,click,onMove){
   if(o)click(o.name)
  }
  function loop(ms){
-  requestAnimationFrame(loop);if(!idx||document.hidden||ms-last< (eye?16:33))return
+  requestAnimationFrame(loop);if(!idx||host.style.visibility==='hidden'||document.hidden||ms-last< (eye?16:33))return
   last=ms
-  if(eye){cam.position.lerp(eye,.17);controls.target.lerp(target,.17);if(cam.position.distanceTo(eye)<.004)eye=null;dirty=true}
+  if(eye){cam.position.lerp(eye,.2);controls.target.lerp(target,.2);if(cam.position.distanceTo(eye)<.004){cam.position.copy(eye);controls.target.copy(target);eye=null};dirty=true}
   controls.update()
-  if(moving.length&&!reduced){moving.forEach(f=>f(ms*.00041));dirty=true}
+  if(moving.length&&!reduced&&(mode!=='Bench'||run||dirty)){moving.forEach(f=>f(ms*.00041));dirty=true}
   if(!dirty)return
   if(focus&&mode==='Bench')document.getElementById('dragHint').hidden=true
-  renderer.render(scene,cam);dirty=false
+  floor.visible=mode==='Bench'&&!focus;renderer.render(scene,cam);dirty=false
+  const distance=document.getElementById('dimension')
+  const m=mounts[0]
+  distance.hidden=mode!=='Bench'||focus!==''||!m||idx===5||host.clientWidth<600||overhead
+  if(!distance.hidden){
+   const project=x=>(x+1)*host.clientWidth/2
+   const a=vec(m.g.position.x,1.85,m.g.position.z).project(cam),b=vec(-2.348,1.85,0).project(cam)
+   let w=project(b.x)-project(a.x)
+   distance.hidden=w<76||Math.abs(m.g.position.z)>.1||Math.abs(cam.position.x)>5
+   distance.style.left=project(a.x)+'px';distance.style.width=w+'px'
+   distance.style.top=((1-b.y)*host.clientHeight/2-15)+'px'
+  }
   let end=-80
   for(let {el,pos} of [...labels].sort((a,b)=>a.pos.x-b.pos.x)){
    let p=pos.clone().project(cam),x=(p.x+1)*host.clientWidth/2,y=(1-p.y)*host.clientHeight/2
-   el.style.left=x+'px';el.style.top=y+'px';el.hidden=!!focus||x<36||x>host.clientWidth-36||y<107||y>host.clientHeight-20||x-el.offsetWidth/2<end
+   el.style.left=x+'px';el.style.top=y+'px';el.hidden=!!focus||mode==='Bench'&&['NaI(Tl) · PMT'].includes(el.textContent)&&[3,4].includes(idx)||x<36||x>host.clientWidth-36||y<107||y>host.clientHeight-20||x-el.offsetWidth/2<end
    if(!el.hidden)end=x+el.offsetWidth/2+6
   }
  }
  requestAnimationFrame(loop)
- return {set(i,p,m='Bench'){let next=idx!==i||mode!==m;if(next)overhead=false;idx=i;state={...p};mode=m;clear();if(m==='Bench'){apparatus();if(focus&&!labels.some(l=>l.el.textContent===focus))frame()}else inside();size(next);dirty=true},reposition,top(){overhead=!overhead;frame();return overhead},
+ return {set(i,p,m='Bench'){let next=idx!==i||mode!==m;if(next){overhead=false;focus=''};idx=i;state={...p};mode=m;host.classList.toggle('internal',m!=='Bench');clear();if(m==='Bench'){apparatus();if(focus&&!labels.some(l=>l.el.textContent===focus))frame()}else inside();size(next);dirty=true},reposition,top(){overhead=!overhead;frame();return overhead},
  feed(v){
    if(!rig){state=v.q;return}
+   if(v.running&&v.n>0&&v.acquired!==evt[0])evt=[v.acquired,performance.now()]
+   run=v.running
    const q=v.q
    if(q.source!==state.source||q.iso!==state.iso||q.position!==state.position){
     state={...q};clear();apparatus()
