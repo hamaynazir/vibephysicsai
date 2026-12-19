@@ -1,3 +1,4 @@
+import {position} from './geometry.js'
 import {scope} from './analysis.js'
 
 export function instruments(api,i,p){
@@ -53,26 +54,96 @@ export function instruments(api,i,p){
   }
   for(let j=-6;j<=6;j++)box(g,j*.114,h+.161,-.19,.048,.012,d*.39,navy)
  }
- function polar(){
-  const plate=group(objects,-2.37,.085,0,'Geometry')
-  shadow(objects,-2.36,0,7.8,6.9,.44)
-  if(i===1)box(plate,0,0,0,5.58,.15,5.53,black,.063)
-  else cyl(plate,0,0,0,2.78,.15,navy)
-  panel(plate,0,.079,0,5.54,5.54,(a,w,h)=>{
-   a.translate(w/2,h/2);a.strokeStyle=i===1?'#95acbc':'#acc4d4';a.fillStyle=chalk
-   a.lineWidth=2;a.textAlign='center';a.font='bold 23px Arial'
+ function board(){
+  const g=group(objects,-2.348,2.74,-.73,'Geometry')
+  for(const x of [-2.32,2.32]){
+   box(g,x,-2.636,0,.45,.2,2.16,navy,.06)
+   cyl(g,x,-.11,-.141,.085,5.1,steel)
+  }
+  box(g,0,0,0,5.65,5.22,.22,navy,.073)
+  box(g,0,0,.117,5.51,5.07,.031,steel)
+  panel(g,0,0,.14,5.47,5.03,(a,w,h)=>{
+   a.fillStyle='#e7eff3';a.fillRect(0,0,w,h)
+   a.translate(w/2,h/2);a.strokeStyle='#bdcdd7';a.lineWidth=1
+   for(let j=-13;j<=13;j++){a.beginPath();a.moveTo(j*37,-h/2);a.lineTo(j*37,h/2);a.moveTo(-w/2,j*37);a.lineTo(w/2,j*37);a.stroke()}
+   a.lineWidth=2;a.strokeStyle='#789bad'
+   for(let d of [1,2,3,5,10,15]){a.beginPath();a.arc(0,0,visual(d)*w/5.47,2.007,4.276);a.stroke()}
+   a.fillStyle='#275778';a.font='bold 29px Arial';a.fillText('GM   /   COUNTING BOARD',-475,-398)
+   a.fillStyle='#068b9b';a.fillRect(-493,-2,965,4)
+  })
+  const t=group(objects,-2.348,2.74,0,'GM tube B')
+  for(let x of [.49,1.69]){
+   cyl(t,x,0,-.489,.287,.206,black,'z');box(t,x,0,-.205,.16,.23,.45,steel)
+   cyl(t,x,0,0,.237,.184,blue,'x')
+  }
+  tube(t)
+  cable(objects,[[-.12,2.74,0],[.27,2.68,.13],[.39,.73,.15],[1.61,.08,.82],[2.64,.43,1.03]],.041,black)
+  label('GM tube B',-1.03,3.04,.03)
+  tablet(2.92,2.66,-.44,1.07)
+  let c=group(objects,2.86,0,1.05,'Count logger')
+  housing(c,3.61,1.03,1.11);meter(c,-.74,.635,.656,1.52,.52,({n})=>n??'—')
+  key(c,.583,.646,.674,.738,.38,'GATE','START',blue);key(c,1.3,.646,.674,.55,.38,'100','AUTO',cyan)
+  text(c,-.77,.235,.65,1.65,.12,'GEIGER–MÜLLER')
+ }
+ function tube(g){
+  cyl(g,1,0,0,.195,2,steel,'x')
+  for(let x of [.02,.139,1.89,1.99])cyl(g,x,0,0,.21,.053,black,'x')
+  cyl(g,0,0,0,.186,.026,0xa5763e,'x')
+  cyl(g,2.083,0,0,.152,.18,navy,'x')
+  for(let j=0;j<6;j++)cyl(g,2.18+j*.036,0,0,.117-j*.01,.032,black,'x')
+ }
+ function twin(){
+  const b=group(objects,-2.33,0,0,'Geometry')
+  shadow(b,0,0,7.2,3.5)
+  box(b,0,.14,0,5.59,.27,2.28,navy,.095)
+  box(b,0,.292,0,5.46,.055,2.2,steel)
+  for(let x of [-2.51,2.51]){
+   cyl(b,x,2.53,-.77,.094,4.52,steel)
+   for(let y of [.46,4.15])cyl(b,x,y,-.77,.173,.303,blue)
+  }
+  box(b,0,4.15,-.77,5.17,.23,.236,steel,.04)
+  box(b,0,4.15,-.39,.36,.27,.8,navy)
+  const g=group(objects,-2.33,3.13,0,'GM tube B');g.rotation.z=Math.PI/2
+  tube(g);cyl(g,1.02,0,0,.319,.344,blue,'x')
+  cable(objects,[[-2.33,5.48,0],[-2.18,5.81,0],[-.04,5.24,-.36],[.44,2.01,-1.21],[1.11,.18,-1.73],[2.48,.6,-1.12]],.042,black)
+  label('GM tube B',-2.33,3.55,0)
+  for(let side of [-1,1]){
+   let t=group(objects,0,0,0,'sr:'+(side<0?1:2))
+   arms.push({tray:t,side})
+   t.cap=group(t)
+   box(t.cap,0,-.237,0,.743,.15,.77,side<0?cyan:blue,.046)
+   cyl(t.cap,0,-.158,0,.288,.02,black)
+   text(t.cap,0,-.222,.396,.48,.122,side<0?'Sr 1':'Sr 2',chalk)
+   cyl(t,0,-.307,0,.112,.311,steel,'z')
+   t.rod=cyl(t,0,0,0,.074,1,steel)
+   t.shoe=box(t,0,0,0,.58,.184,.61,black,.037)
+  }
+ }
+ function upright(){
+  const g=group(objects,-2.33,0,0,'Distance rail')
+  box(g,0,.13,-.38,5.71,.257,1.82,navy,.07)
+  box(g,0,2.376,-.97,5.699,4.264,.166,steel,.063)
+  panel(g,0,2.377,-.876,5.6,4.17,(a,w,h)=>{
+   a.fillStyle='#eff3fa';a.fillRect(0,0,w,h)
+   a.fillStyle=ink;a.font='bold 27px Arial';a.fillText('WINDOW DISTANCE   /   cm',30,51)
+   a.translate(w/2,h/2-.753*w/5.6)
    for(let d of [1,2,3,5,10,15]){
-    a.beginPath();a.arc(0,0,visual(d)*w/5.54,0,2*Math.PI);a.stroke()
+    let R=visual(d)*w/5.6
+    a.strokeStyle='#8fa6be';a.lineWidth=2;a.beginPath();a.arc(0,0,R,.43,2.71);a.stroke()
+    a.fillText(d,-.79*R,.659*R)
    }
-   for(let j=0;j<360;j+=2){
-    let t=j*Math.PI/180,r=j%10?449:88
-    let x=-Math.cos(t),y=Math.sin(t)
-    a.beginPath();a.moveTo(x*r,y*r);a.lineTo(471*x,471*y);a.stroke()
-    if(j%10===0&&Math.abs(y)<.98)a.fillText(Math.min(j,360-j)+'°',493*x,493*y+8)
-   }
-   a.fillStyle='#45ccea';a.fillRect(-468,-3,936,6)
-  },true)
-  if(i===5)cyl(plate,0,.118,0,.23,.095,steel)
+  })
+  for(let x of [-2.61,2.61])cyl(g,x,2.456,-.71,.067,4.36,steel)
+  box(g,0,4.057,-.658,5.43,.207,.298,navy,.04)
+  box(g,0,4.057,-.34,.327,.283,.75,blue)
+  const head=group(objects,-2.33,3.13,0,'GM tube B');head.rotation.z=Math.PI/2
+  tube(head);cyl(head,.923,0,0,.246,.395,blue,'x')
+  label('GM tube B',-2.33,3.52,0)
+  cable(objects,[[-2.33,5.48,0],[-2.05,5.77,0],[.76,4.29,-1.12],[1.003,.52,-1.69],[2.48,.6,-1.12]],.045,black)
+  const guide=group(g,0,3.13,-.643,'Distance rail')
+  box(guide,0,-1.377,0,.132,2.798,.106,blue,.022)
+  cyl(g,0,3.13,-.589,.17,.162,steel,'z')
+  arms.push({guide})
  }
  function rail(){
   let g=group(objects,-2.348,0,0,'Distance rail')
@@ -85,15 +156,42 @@ export function instruments(api,i,p){
    a.fillStyle='#f6fafc';a.fillRect(0,0,w,h);a.fillStyle=ink
    a.font='bold 35px Arial';a.textAlign='center'
    for(let n=0;n<=150;n++){
-    let x=w*(2.836-visual(n/10))/2.94
+    let x=w*(2.836-visual(n/10)-.254)/2.94
     if(n%10===0&&[0,1,2,3,4,5,7,10,15].includes(n/10))a.fillText(n/10,x,h-6)
     a.fillRect(x,0,2,n%10?n%5?16:29:45)
    }
    a.fillText('cm',w-98,h*.67)
   })
   cyl(g,0,.255,0,.158,.08,blue)
+  let read=group(objects,-1.397,0,1.18,'Distance rail')
+  box(read,0,.329,0,2.527,.648,.587,navy,.069)
+  display(read,0,.333,.301,2.34,.509,(a,w,h,{q})=>{
+   a.fillStyle='#d5e9d6';a.fillRect(0,0,w,h)
+   write(a,'FACE  →  SOURCE',17,27,21,ink);write(a,q.distance.toFixed(1)+' cm',17,88,55,ink)
+   write(a,q.angle+'°',563,85,49,ink,168,'right')
+  })
  }
  function carrier(g,name,side){
+  if(i===1){
+   cyl(g,0,0,-.49,.20,.21,navy,'z');cyl(g,0,0,-.23,.081,.4,steel,'z')
+   cyl(g,-.068,0,0,.27,.13,orange,'x');cyl(g,0,0,0,.158,.02,steel,'x')
+   text(g,-.06,0,.29,.33,.156,'β');return
+  }
+  if(i===6&&p.mount==='Upright'){
+   cyl(g,0,-.087,0,.297,.16,isoColor(p.iso))
+   cyl(g,0,0,0,.174,.031,orange)
+   box(g,0,-.21,-.306,.381,.123,.979,navy,.03)
+   text(g,0,-.101,.325,.54,.119,p.iso,ink)
+   return
+  }
+  if(i===5){
+   const color=side<0?cyan:blue
+   
+   cyl(g,0,-.082,0,.285,.164,color);cyl(g,0,.002,0,.185,.028,orange)
+   cyl(g,0,.019,0,.094,.021,steel)
+   text(g,0,-.077,.294,.34,.129,side<0?'A':'B',chalk)
+   return
+  }
   const isotope=i===1?'β sample':i===5?'Sr-90':p.iso,color=isoColor(isotope)
   shadow(g,0,0,1.22,1.37)
   if(i===5){
@@ -116,7 +214,7 @@ export function instruments(api,i,p){
  function tray(){
   const options=i===3?['Co-60','Na-22']:i===6?['Sr-90','Na-22']:i===5?['Sr 1','Sr 2']:null
   if(!options)return
-  const g=group(objects,i===5?1.45:i===3?-1.43:-1.14,0,i===5?1.82:i===3?1.26:1.54)
+  const g=group(objects,i===5?1.45:i===3?-.612:.986,0,i===5?1.82:i===3?1.56:1.92)
   shadow(g,0,.12,3,1.69);box(g,0,.17,0,2.06,.318,.91,navy,.055)
   for(let j=0;j<2;j++){
    const title=options[j],a=j-.5,selected=i===5?p.position==='Both'||p.position===title:p.iso===title&&p.source==='Source on'
@@ -131,23 +229,29 @@ export function instruments(api,i,p){
   const name=i===1?'GM sensor':gm?'GM tube B':'NaI(Tl) · PMT'
   const g=group(objects,-1.13,0,0,name)
   shadow(objects,-1.12,0,3.6,2.04,.52)
-  if(i===3&&!mca){
+  if(i===3){
    const alloy=0xa2b1c2
    shadow(objects,-2.56,.04,6.985,2.7,.62)
-   box(objects,-2.6,.141,0,5.55,.18,1.09,alloy,.047)
-   for(let x of [-5.13,-.085])for(let z of [-.44,.44])cyl(objects,x,.047,z,.116,.094,black)
-   for(let z of [-.35,.35])box(objects,-2.6,.234,z,5.43,.008,.076,navy)
-   panel(objects,-3.13,.149,.558,4.02,.127,(a,w,h)=>{
+   const pivot=group(objects,-2.348,0,0,'Distance rail')
+   arms.push({arm:pivot,side:1,rail:true})
+   for(const [part,x,l,foot] of [[pivot,-1.574,2.97,-2.84],[objects,-.978,2.27,-.085]]){
+    box(part,x,.141,0,l,.18,1.09,alloy,.047)
+    for(let z of [-.44,.44])cyl(part,foot,.047,z,.116,.094,black)
+    for(let z of [-.35,.35])box(part,x,.234,z,l-.08,.008,.076,navy)
+    for(let z of [-.46,-.21,.21,.46])cyl(part,x,.245,z,.058,l-.09,alloy,'x')
+   }
+   cyl(objects,-2.348,.147,0,.355,.218,navy)
+   cyl(objects,-2.348,.274,0,.225,.046,blue)
+   panel(pivot,-1.574,.149,.558,2.961,.127,(a,w,h)=>{
     a.fillStyle='#e5e8e9';a.fillRect(0,0,w,h);a.fillStyle='#374354'
-    a.font='bold 34px Arial';a.textAlign='center'
+    a.font='bold 31px Arial';a.textAlign='center'
     for(let k=5;k<=150;k++){
-     const x=w*(5.14-2.348-visual(k/10))/4.02
+     const x=w*(3.0545-visual(k/10)-.254)/2.961
      a.fillRect(x,0,2,k%10?k%5?h*.32:h*.47:h*.58)
      if([10,20,30,50,80,100,150].includes(k))a.fillText(k/10,x,h-2)
     }
-    a.fillText('cm',.805*w,h*.7)
+    a.fillText('cm',.85*w,h*.7)
    })
-   for(let z of [-.46,-.21,.21,.46])cyl(objects,-2.6,.245,z,.058,5.39,alloy,'x')
    for(let x of [-.89,.448]){
     box(g,x,.55,0,.257,.65,.841,black,.056)
     cyl(g,x,.704,.438,.074,.069,alloy,'z')
@@ -239,7 +343,7 @@ export function instruments(api,i,p){
   text(g,-.474,.423,1.039,.691,.088,'10 V / STEP')
   port(g,.657,.666,1.082,red,'tune:kv')
   cable(objects,[[.27,1.43,-.17],[.431,1.22,.17],[.451,.298,1.15],[.91,.124,1.596],[2.22,.312,1.432],[2.301,.666,1.06]],.046,red)
-  label(g.name,1.55,2.05,0)
+  label(g.name,1.55,3.13,0)
   const s=group(objects,4.002,0,-.182,'Rate meter')
   housing(s,1.963,2.325,1.954)
   text(s,0,2.195,1.04,1.314,.135,'PULSE SCALER')
@@ -248,12 +352,20 @@ export function instruments(api,i,p){
   key(s,-.373,1.142,1.082,.542,.289,'GATE','START')
   key(s,-.373,.69,1.082,.542,.27,p.source==='Source on'?'GROSS':'BKG','expose',cyan)
   port(s,.376,.523,1.072,navy,'signal')
-  cable(objects,[[.27,1.43,.17],[.307,.885,.645],[.248,.136,1.638],[2.36,.067,1.97],[4.268,.211,1.657],[4.378,.523,1.065]],.04,navy)
+  cable(objects,[[1.8,2.253,1.043],[2.87,1.935,1.332],[2.924,.425,1.749],[3.519,.199,1.97],[4.268,.29,1.657],[4.378,.523,1.065]],.04,navy)
+  let amp=group(objects,1.644,2.002,-.18,'tune:amp')
+  housing(amp,2.61,1.012,1.95)
+  text(amp,-.398,.865,1.041,1.461,.141,'LINEAR AMPLIFIER')
+  meter(amp,-.535,.505,1.072,1.078,.366,({q})=>(q.amp??1).toFixed(2)+'×')
+  dial(amp,.682,.673,1.075,.181,'GAIN','amp')
+  port(amp,-1.085,.251,1.073,navy,'tune:amp')
+  port(amp,.156,.251,1.073,navy,'tune:amp')
+  cable(objects,[[.27,1.43,.17],[.42,1.123,1.34],[.559,2.253,1.043]],.038,black)
   label(s.name,3.99,2.48,0)
  }
  function rack(){
-  const electronics=i===4,width=electronics?3.63:7.23
-  let g=group(objects,electronics?-.23:1.82,electronics?.24:.22,electronics?-2.1:-2.81,'NIM rack')
+  const electronics=i===4,width=electronics?(p.train==="Periodic"?5.87:3.63):7.23
+  let g=group(objects,electronics?(p.train==='Periodic'?-1.94:-.23):1.82,electronics?(p.train==='Periodic'?1.16:.24):.22,electronics?(p.train==='Periodic'?-.37:-2.1):-2.81,'NIM rack')
   if(electronics)box(g,0,-.12,0,width+.1,.24,1.68,steel,.03)
   if(!electronics){
    box(g,0,-.12,0,width+.17,.244,2.02,steel,.07)
@@ -269,7 +381,7 @@ export function instruments(api,i,p){
   }
   for(let j=0;j<24;j++)box(g,(j-11.5)*.117,2.937,-.121,.05,.009,.827,black)
   const pitch=(width-.52)/5
-  const names=electronics?['HV','PRE','AMP','SCA','COUNT']:['HV SUPPLY','PREAMP','SHAPING AMP','SCA','SCALER'],colors=[red,blue,cyan,0x6a42ad,blue]
+  const names=electronics?[p.train==='Periodic'?'POWER':'HV','PRE','AMP','SCA','COUNT']:['HV SUPPLY','PREAMP','SHAPING AMP','SCA','SCALER'],colors=[red,blue,cyan,0x6a42ad,blue]
   for(let j=0;j<5;j++){
    let b=group(g,(j-2)*pitch,0,0,electronics?'patch':'NIM rack')
    box(b,0,1.53,.811,pitch-.024,2.577,.102,white,.016)
@@ -284,7 +396,7 @@ export function instruments(api,i,p){
    if(!j){
     field(2.112,({q})=>electronics?(q.power?'ON':'OFF'):Math.round(q.kv*1000)+' V')
     key(b,0,1.597,.917,pitch-.225,.263,electronics?'PWR':'BIAS ±',electronics?'power':'tune:kv',p.power?cyan:navy)
-    text(b,0,1.204,.877,pitch-.104,.101,electronics?'BIAS':'DC   /   kV')
+    text(b,0,1.204,.877,pitch-.104,.101,electronics?(p.train==='Periodic'?'NIM':'BIAS'):'DC   /   kV')
     port(b,0,.68,.891,red,electronics?'power':'NIM rack')
    }
    if(j===1||j===2){
@@ -325,8 +437,12 @@ export function instruments(api,i,p){
    }
   }
   const end=g.position.x-pitch*1.245,z=g.position.z+1.025
+  if(electronics&&p.train==='Periodic'){
+   if(p.wires[0])cable(objects,[[-2.79,.734,.833],[-2.42,.88,1.49],[end,.72,1.353],[end,.611+g.position.y,z]],.044,blue)
+  }else{
   if(!electronics||p.wires[0])cable(objects,[[.27,1.43,.17],[.375,1,.62],[.431,.299,1.221],[end,.268,z+.44],[end,.611+g.position.y,z]],.036,navy)
   cable(objects,[[.27,1.43,-.17],[.328,1.12,.19],[.269,.473,.996],[g.position.x-2*pitch,.48,z+.323],[g.position.x-2*pitch,.68+g.position.y,z+.04]],.04,red)
+  }
   label(g.name,g.position.x,2.95+g.position.y,g.position.z)
  }
  function analyzer(){
@@ -377,7 +493,7 @@ export function instruments(api,i,p){
   for(let j of [0,1]){
    let x=1.052+j*.52
    port(g,x,.665,.758,j?cyan:orange,j?'compare':'probe')
-   cable(scopeUnit,[[x+3.343,.665,1.183],[x+3.343,.369,1.581],[3.873,.099,1.864+j*.239],[1.169,.089,1.877+j*.21],[.734-j*.28,.118,.343],[-.23+j*.62,.851,-1.075]],.036,j?cyan:0xe99a12)
+   cable(scopeUnit,[[x+3.343,.665,1.183],[x+3.343,.369,1.581],[3.873,.099,1.864+j*.239],[1.169,.089,1.877+j*.21],[.734-j*.28,.118,.343],p.train==='Periodic'?[-1.356+j*.804,.475,.833]:[-.23+j*.62,.851,-1.075]],.036,j?cyan:0xe99a12)
   }
   label(g.name,3.44,2.546,.41)
  }
@@ -411,28 +527,74 @@ export function instruments(api,i,p){
   }
   key(g,-.796,-.804,.419,1.955,.224,i===5?'VIEW  EVENTS':'SCAN  DISTANCE',i===5?'signal':'distanceScan',cyan)
   label('GM counter',base.position.x,1.947,-.304)
-  cable(objects,[[.282,1.432,0],[.611,1.205,-.26],[.656,.483,-.879],[.901,.179,-1.692],[2.292,.136,-1.822],[2.486,.589,-1.131]],.048,black)
+  if(i!==5&&p.mount!=='Upright')cable(objects,[[.282,1.432,0],[.611,1.205,-.26],[.656,.483,-.879],[.901,.179,-1.692],[2.292,.136,-1.822],[2.486,.589,-1.131]],.048,black)
  }
  function init(){
-  if(i===1||i===5)polar()
+  if(i===1){board();return}
+  if(i===5){twin();counter();tray();return}
+  if(i===6&&p.mount==='Upright'){upright();counter();tray();return}
   if(i===6)rail()
-  detector()
+  if(i!==4||p.train!=='Periodic')detector()
   if(i===1)tablet(2.836,1.466,0)
   if(i===2)supply()
-  if(i===3)mca?analyzer():rack()
+  if(i===3){
+   if(mca)analyzer()
+   else{
+    rack()
+    const mon=group(objects,1.842,0,1.075,'signal')
+    box(mon,0,.082,0,2.36,.155,.952,navy,.045)
+    box(mon,0,.452,-.08,.64,.79,.12,steel,.05)
+    const face=group(mon,0,.887,.038,'signal');face.rotation.x=-.38
+    box(face,0,0,0,2.52,1.37,.166,navy,.068)
+    display(face,0,0,.087,2.36,1.201,(a,w,h,{q,records})=>{
+     a.fillStyle='#0d2136';a.fillRect(0,0,w,h)
+     write(a,q.iso+'  /  '+(q.source==='Source on'?'GROSS':'BACKGROUND')+'   ·   SCA',18,31,25)
+     const rows=records.map(r=>r.row).filter(r=>r[0]===q.iso&&r[2]===(q.source==='Source on'?'gross':'background'))
+     const peak=Math.max(1,...rows.map(r=>r[3]))
+     a.fillStyle='#294762'
+     for(let j=0;j<5;j++)a.fillRect(20,58+49*j,560,1)
+     a.fillStyle='#3ce1df'
+     for(const r of rows){let v=r[3]/peak*191;a.fillRect(17+r[1]*169,255-v,3.6,v)}
+     a.fillStyle='#ffb447';a.fillRect(17+q.blv*169,49,3,210)
+     write(a,'0',16,276,18);write(a,'3.30 V',516,276,18)
+    })
+    cable(objects,[[2.023,.698,.921],[3.116,.17,.562],[4.69,.116,-.92],[5.032,.333,-2.087]],.03,black)
+   }
+  }
   if(i===4){
    rack();oscilloscope()
+   if(p.train==='Periodic'){
+    const t=group(objects,-1.94,0,-.37,'train')
+    housing(t,5.87,1.02,1.86)
+    text(t,-1.97,.867,1.01,1.447,.145,'TEST PULSER')
+    key(t,-2.29,.47,1.03,.714,.31,'ON','train',cyan)
+    key(t,-1.486,.47,1.03,.766,.31,p.period+' µs','tune:period')
+    port(t,-.85,.734,1.03,blue,'wire:0')
+    for(let j=0;j<4;j++){
+     let x=-.22+j*.804
+     port(t,x,.475,1.021,p.wires[j]?blue:red,'wire:'+j)
+     text(t,x,.859,1.02,.62,.114,['INPUT','SHAPE','WINDOW','COUNT'][j])
+     cyl(t,x+.225,.478,1.041,.05,.06,p.wires[j]?cyan:red,'z')
+    }
+   }else{
    const t=group(objects,-1.21,0,1.558,'train')
    shadow(t,0,0,3.06,1.34);box(t,0,.266,0,2.025,.502,.91,navy,.065)
    text(t,0,.529,0,1.56,.256,'TEST PULSER',chalk,true)
    key(t,-.512,.271,.49,.801,.263,p.train==='Periodic'?'ON':'OFF','train',p.train==='Periodic'?cyan:blue)
    key(t,.44,.271,.49,.882,.263,p.period+' μs','tune:period',black)
   }
+  }
   if(i>=5)counter()
   tray()
  }
  function place(q){
-  for(let {arm,side,rail} of arms){
+  for(let {arm,side,rail,tray,guide} of arms){
+   if(guide){guide.rotation.z=q.angle*Math.PI/180;continue}
+   if(tray){
+    const [x,y,z]=position(i,q,side),length=y-.686
+    tray.cap.rotation.z=side*q.angle*Math.PI/180;tray.position.set(x,y,z);tray.rod.scale.y=length;tray.rod.position.y=-.31-length/2;tray.shoe.position.y=.414-y
+    continue
+   }
    arm.rotation.y=side*q.angle*Math.PI/180
    if(!rail)arm.scale.x=visual(q.distance)
   }

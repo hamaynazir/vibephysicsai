@@ -1,5 +1,5 @@
 import {pulseScale,acceptance,observed,random,poisson,steps,counter,efficiency,voltage,spectrum,signal,illustration} from './physics.js'
-export const defaults=i=>({amplification:1,cycles:1,transmission:100,atten:0,uTau:0,ud:0,ur:0,angle:i===5?45:0,seed:2027,gate:10,bg:i===1?.45:.35,ref:'Manual',source:'Source on',rate:6, bins:12,kv:.9,threshold:.65,iso:i===6?'Sr-90':i===4?'Co-60':'Na-22',blv:1.12,window:.02,res:7,mode:'SCA',centers:[2.53,2.87,1.13,2.75],pulse:60,gain:30,shape:1,lower:.6,upper:2.5,power:true,wires:[true,true,true,true],probe:'Unipolar',compare:'Bipolar',time:1,scale:1,trigger:.2,ca:1,cb:3,train:'Random',period:50,position:'Both',r1:340,r2:300,tau:400,distance:i===5?4:3,radius:.675,activity:74000,age:22.29,beta:65,gamma:1.5,decay:'Manual',emission:'Full yield',uA:2})
+export const defaults=i=>({mount:'Rail',amp:1,amplification:1,cycles:1,transmission:100,atten:0,uTau:0,ud:0,ur:0,angle:i===5?45:0,seed:2027,gate:10,bg:i===1?.45:.35,ref:'Manual',source:'Source on',rate:6, bins:12,kv:.9,threshold:.65,iso:i===6?'Sr-90':i===4?'Co-60':'Na-22',blv:1.12,window:.02,res:7,mode:'SCA',centers:[2.53,2.87,1.13,2.75],pulse:60,gain:30,shape:1,lower:.6,upper:2.5,power:true,wires:[true,true,true,true],probe:'Unipolar',compare:'Bipolar',time:1,scale:1,trigger:.2,ca:1,cb:3,train:'Random',period:50,position:'Both',r1:340,r2:300,tau:400,distance:i===5?4:3,radius:.675,activity:74000,age:22.29,beta:65,gamma:1.5,decay:'Manual',emission:'Full yield',uA:2})
 export const schemas=[null,['counts'],['kV','mode','counts'],['isotope','BLV_V','mode','counts'],['peak_V','accepted','counts'],['position','counts'],['distance_cm','mode','counts']]
 export function plan(i,p,kind){
  let both=['gross','background'],one=kind==='single',mode=p.source==='Source on'?'gross':'background'
@@ -17,7 +17,7 @@ export function response(i,p,task){
  let bg=p.bg,src=0
  if(i===1)src=p.source==='Source on'?p.rate*geo.relative:0
  if(i===2){
-  const v=voltage(a,p.threshold)
+  const v=voltage(a,p.threshold,p.amp)
   bg=v.noise;src=b==='gross'?v.signal*geo.relative:0
  }
  if(i===3){
@@ -65,5 +65,6 @@ export function parseCSV(i,s){
  return {row}
  })
 }
+
 
 

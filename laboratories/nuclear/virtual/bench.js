@@ -1,3 +1,4 @@
+import {fixture,center,position,span,dragGeometry} from './geometry.js'
 import {daylight,studioMap} from './studio.js'
 import {fallback} from './schematic.js'
 import {instruments} from './instruments.js'
@@ -139,28 +140,34 @@ export function bench(host,click,onMove){
   cone.frustumCulled=false;cone.raycast=()=>{}
   const line=new T.Line(new T.BufferGeometry().setFromPoints([vec(0,0,0),vec(-2.345,1.432,0)]),new T.LineDashedMaterial({color:side<0?0x008875:0x1264d9,dashSize:.068,gapSize:.04}))
   line.frustumCulled=false;line.raycast=()=>{};objects.add(line)
-  const pin=idx!==5||side===1||state.position==='Sr 1'?label(idx===5?name:idx===1?'β source':state.iso,x,1.87,z):null
+  const pin=label(idx===5?name:idx===1?'β source':state.iso,x,1.87,z)
   mounts.push({g,side,points,pin,line})
  }
- const visual=d=>.76+1.79*Math.log1p(d)/Math.log(16)
+ const visual=span
  function reposition(q){
   if(mode!=='Bench')return
   const stamp=[idx,q.iso,q.source,q.position,q.angle,q.distance,focus].join('|')
   if(stamp!==shadowKey){renderer.shadowMap.needsUpdate=true;shadowKey=stamp}
   rig?.place(q)
   document.getElementById('dimension').textContent=q.distance+' cm'
-  let range=visual(q.distance)
+  
   for(let {g,side,points,pin,line} of mounts){
    let a=side*q.angle*Math.PI/180
-   const x=-2.348-range*Math.cos(a),z=range*Math.sin(a)
-   g.position.set(x,0,z);g.rotation.y=a
-   pin?.pos.set(x,1.86,z)
-   let r=[1,5,6].includes(idx)?.187:.43
-   if(idx===6)r*=q.radius/.675
-   points.setXYZ(0,x+.251*Math.cos(a),1.432,z-.251*Math.sin(a))
-   for(let j=0;j<48;j++)points.setXYZ(j+1,-2.352,1.432+r*Math.cos(j*Math.PI/24),r*Math.sin(j*Math.PI/24))
+   const c=center(fixture(idx,q)),v=position(idx,q,side),[x,y,z]=v
+   g.position.set(...v)
+   if([1,5].includes(fixture(idx,q)))g.rotation.z=a
+   else {g.position.y=0;g.rotation.y=a;g.position.x-=.254*Math.cos(a);g.position.z+=.254*Math.sin(a)}
+   pin?.pos.set(x,y+.42,z)
+   const r=[1,5,6].includes(idx)?.187*q.radius/.675:.43
+   points.setXYZ(0,...v)
+   for(let j=0;j<48;j++){
+    const u=r*Math.cos(j*Math.PI/24),w=r*Math.sin(j*Math.PI/24)
+    points.setXYZ(j+1,c[0]+(fixture(idx,q)===5?u:0),c[1]+(fixture(idx,q)===5?0:u),w)
+   }
+   line.geometry.attributes.position.setXYZ(0,...v)
+   line.geometry.attributes.position.setXYZ(1,...c)
    points.needsUpdate=true
-   line.geometry.attributes.position.setXYZ(0,x,1.432,z);line.geometry.attributes.position.needsUpdate=true;line.computeLineDistances()
+   line.geometry.attributes.position.needsUpdate=true;line.computeLineDistances()
   }
   dirty=true
  }
@@ -170,15 +177,15 @@ export function bench(host,click,onMove){
    if(['Both','Sr 1'].includes(state.position))source(-4,-.69,'Sr 1',-1)
    if(['Both','Sr 2'].includes(state.position))source(-4,.69,'Sr 2',1)
   }else if(state.source==='Source on'&&!(idx===4&&state.train==='Periodic'))source(-4,0,'Source')
-  rig.init();rig.focus(focus);reposition(state)
+  plane.set([1,5].includes(fixture(idx,state))?vec(0,0,1):vec(0,1,0),[1,5].includes(fixture(idx,state))?0:-1.432);rig.init();rig.focus(focus);reposition(state)
   if(!reduced&&mounts.length){
    const spark=mesh(objects,new T.SphereGeometry(.066,10,8),new T.MeshBasicMaterial({color:0xffca34}),0,0,0)
    spark.visible=false;spark.raycast=()=>{}
    moving.push(t=>{
     const fraction=(performance.now()-evt[1])/190
     spark.visible=!!(run&&!focus&&fraction>=0&&fraction<1)
-    if(spark.visible){const src=mounts[evt[0]%mounts.length].g.position
-     spark.position.set(src.x+(-2.348-src.x)*fraction,1.432,src.z*(1-fraction))}
+    if(spark.visible){const m=mounts[evt[0]%mounts.length]
+     spark.position.fromBufferAttribute(m.points,0).lerp(vec(...center(fixture(idx,state))),fraction)}
    })
   }
  }
@@ -236,6 +243,12 @@ export function bench(host,click,onMove){
   if(overhead)dist=Math.max(dist,14)
   target=a?a.pos.clone():mode==='Bench'&&!overhead?idx===3&&state.mode==='SCA'?vec(.03,1.3,-.42):vec(.14,1.12,.08):vec(0,1.13,0);if(a)target.y=name==="NIM rack"?1.68:name==="Count logger"?1.48:1.24
   eye=target.clone().add((mode==='Bench'?(overhead?vec(0,14,3.75):a?vec(.42,name==='GM counter'?9:2,13):idx===3&&state.mode==='SCA'?vec(.6,5.65,13):vec(idx===4?1.45:2.6,idx===4?4.9:5.3,13)):vec(.55,1.1,14)).normalize().multiplyScalar(a?Math.max(name==='NIM rack'?9.5:8.4,(name==='NIM rack'&&idx===3?16.2:10.6)/aspect):dist))
+  if(mode==='Bench'&&!a&&!overhead&&idx){
+   let [x,y,z,dx,dy,dz]=[[],[-.14,2.43,0,1,2.1,15.3],[0,1.45,0,3,5.5,13.3],[0,1.35,-.4,.8,5.9,13.6],[0,1.8,0,1.2,4.2,13.9],[0,2.44,0,2,3.1,15.9],[0,1.04,.08,2.9,8.6,11.8]][fixture(idx,state)]
+   target=vec(x,y,z);eye=target.clone().add(vec(dx,dy,dz).normalize().multiplyScalar(Math.max(Math.hypot(dx,dy,dz),23.7/aspect)))
+  }
+  if(mode==='Bench'&&overhead&&[1,5].includes(fixture(idx,state))){target=vec(-2.33,2.7,0);eye=target.clone().add(vec(0,0,Math.max(13.6,14/aspect)))}
+  if(a&&[1,5].includes(fixture(idx,state))){eye.y+=a.pos.y-target.y;target.y=a.pos.y}
   if(reduced||!cam.position.z){cam.position.copy(eye);controls.target.copy(target)}
   dirty=true
  }
@@ -263,7 +276,7 @@ export function bench(host,click,onMove){
   let at=ray.ray.intersectPlane(plane,new T.Vector3())
   if(!at)return
   controls.enabled=false;eye=null
-  drag={side:item.side,offset:obj.position.clone().sub(at),id:e.pointerId}
+  drag={side:item.side,offset:new T.Vector3().fromBufferAttribute(item.points,0).sub(at),id:e.pointerId}
   canvas.setPointerCapture(e.pointerId)
  },true)
  canvas.addEventListener('pointermove',e=>{
@@ -281,10 +294,7 @@ export function bench(host,click,onMove){
   let at=ray.ray.intersectPlane(plane,new T.Vector3())
   if(!at)return
   at.add(drag.offset)
-  let dx=Math.max(.01,-2.348-at.x)
-  let d=Math.expm1((Math.hypot(dx,at.z)-.76)*Math.log(16)/1.79)
-  let a=Math.atan2(at.z,dx)*180/Math.PI*drag.side
-  drag.value={distance:d,angle:a}
+  drag.value=dragGeometry(fixture(idx,state),at.toArray(),drag.side)
   onMove(drag.value,false)
  })
  function release(e){
@@ -311,10 +321,10 @@ export function bench(host,click,onMove){
   floor.visible=mode==='Bench'&&!focus;renderer.render(scene,cam);dirty=false
   const distance=document.getElementById('dimension')
   const m=mounts[0]
-  distance.hidden=mode!=='Bench'||focus!==''||!m||idx===5||host.clientWidth<600||overhead
+  distance.hidden=mode!=='Bench'||focus!==''||!m||[1,5].includes(fixture(idx,state))||host.clientWidth<600||overhead
   if(!distance.hidden){
    const project=x=>(x+1)*host.clientWidth/2
-   const a=vec(m.g.position.x,1.85,m.g.position.z).project(cam),b=vec(-2.348,1.85,0).project(cam)
+   const a=vec(m.points.getX(0),1.85,m.points.getZ(0)).project(cam),b=vec(-2.348,1.85,0).project(cam)
    let w=project(b.x)-project(a.x)
    distance.hidden=w<76||Math.abs(m.g.position.z)>.1||Math.abs(cam.position.x)>5
    distance.style.left=project(a.x)+'px';distance.style.width=w+'px'
@@ -328,7 +338,7 @@ export function bench(host,click,onMove){
   }
  }
  requestAnimationFrame(loop)
- return {set(i,p,m='Bench'){let next=idx!==i||mode!==m;if(next){overhead=false;focus=''};idx=i;state={...p};mode=m;host.classList.toggle('internal',m!=='Bench');clear();if(m==='Bench'){apparatus();if(focus&&!labels.some(l=>l.el.textContent===focus))frame()}else inside();size(next);dirty=true},reposition,top(){overhead=!overhead;frame();return overhead},
+ return {set(i,p,m='Bench'){let next=idx!==i||mode!==m||p.mount!==state?.mount;if(next){overhead=false;focus=''};idx=i;state={...p};mode=m;host.classList.toggle('internal',m!=='Bench');clear();if(m==='Bench'){apparatus();if(focus&&!labels.some(l=>l.el.textContent===focus))frame()}else inside();size(next);dirty=true},reposition,top(){overhead=!overhead;frame();return overhead},
  feed(v){
    if(!rig){state=v.q;return}
    if(v.running&&v.n>0&&v.acquired!==evt[0])evt=[v.acquired,performance.now()]

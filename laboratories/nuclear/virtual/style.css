@@ -42,7 +42,7 @@ nav{margin-top:14px}
 .rig .scene{min-height:clamp(392px,34vw,550px)}
 #stage.internal{background:radial-gradient(ellipse at center,#fff,#dae7f4)!important}
 #stage canvas{animation:fadeIn .32s ease}
-#inset{position:absolute;bottom:60px;right:2%;width:26%;max-width:264px;display:block;background:#ffffffed;border:1px solid #c6d6e8;box-shadow:0 3px 9px #253d5f23;padding:7px 10px;text-align:left;font-size:12px;color:#23395b}
+#inset{position:absolute;bottom:60px;right:1.5%;width:22%;max-width:264px;display:block;background:#ffffffed;border:1px solid #c6d6e8;box-shadow:0 3px 9px #253d5f23;padding:7px 10px;text-align:left;font-size:12px;color:#23395b}
 #inset:hover{background:white;transform:translateY(-2px)}
 #inset svg{display:block;width:100%;font-size:10px;fill:#254265}
 #shortcuts{font-size:12px;color:#234779}
@@ -129,3 +129,25 @@ aside{padding:18px;gap:14px;min-height:100%}
 @media(max-width:650px){.chain span{padding:5px 1px;font-size:10px}.chain{gap:2px}#screen .chain+.chart{height:220px!important}}
 
 #dimension{position:absolute;display:flex;pointer-events:none;align-items:center;gap:3px;color:#173e77;font-size:12px;font-weight:650;white-space:nowrap;text-shadow:0 0 4px #fff,0 0 4px #fff}#dimension:before,#dimension:after{content:'';height:8px;flex:1;background:#255da8;clip-path:polygon(0 50%,7px 0,7px 40%,100% 40%,100% 60%,7px 60%,7px 100%)}#dimension:after{transform:scaleX(-1)}
+/* V3 workspaces */
+#level,#track{font-weight:600;border-radius:9px;color:#143766;background:white}
+#level{background:#edf5ff;color:#124ca8;border-color:#bed6fa}
+#tabs{flex-wrap:wrap}
+#results.expanded{position:fixed;inset:1.5vh 1.5vw;z-index:200;overflow:auto;background:white;box-shadow:0 0 0 100vmax #13284677;margin:0}
+body:has(#results.expanded){overflow:hidden}
+.expanded #tabs{position:sticky;top:0;z-index:5;background:white}
+.expanded .chart{height:60vh}
+.studyField{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0;font-weight:600}
+.studyField output{color:#0c57c8;min-width:71px}
+.studyField input{width:min(400px,90%);flex:1;min-width:140px}
+#outcome{font-weight:650;background:#edf6ff;padding:12px;border-radius:9px;margin-bottom:12px}
+#studyPlot{min-height:300px}
+#scopeNote{max-width:90ch}
+#geometryPanel.pulser{grid-template-columns:1fr 1fr 1fr}
+.pulser .geometryField{display:none}
+body[data-level="Basic"] .advanced,body[data-level="Basic"] #surveyButton,body[data-level="Basic"] #journey,body[data-level="Basic"] .split>section+section{display:none}
+body[data-level="Basic"] .split{grid-template-columns:1fr}
+body[data-level="Basic"] #geometryPanel{grid-template-columns:1fr 1fr auto}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #0063c9;outline-offset:2px}
+@media(max-width:800px){#title{flex-wrap:wrap}#title>div:first-child{width:100%}#title .spacer{display:none}#level,#track{max-width:38%;font-size:12px;padding:7px 4px}#geometryPanel.pulser,body[data-level="Basic"] #geometryPanel{grid-template-columns:1fr 1fr}.pulser .prediction{grid-column:auto}#scopeNote{font-size:13px}#tabs{gap:3px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}

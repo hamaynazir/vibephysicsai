@@ -8,7 +8,7 @@ function rank(question,blocks){
 export function tutor(i,p,data,records,origin,equipment){
  let l=lessons[i],last=records.at(-1)?.row
  let blocks=[
- ['angle geometry distance solid proximity radius position inverse square', 'Source at '+p.distance+' cm, angle '+(i===5?'±':'')+p.angle+'° from the detector normal. For a distant source the intercepted fraction is approximately r² cos(θ)/(4d²). The model integrates over the circular window at close range. Background is independent of source position. Use Scan & compare to vary one setting while keeping the others fixed.'],
+ ['angle geometry distance solid proximity radius position inverse square', i===4&&p.train==='Periodic'?'The test pulser bypasses the source. Select Random to study detector geometry.':'Source at '+p.distance+' cm, angle '+(i===5?'±':'')+p.angle+'° from the detector normal. For a distant source the intercepted fraction is approximately r² cos(θ)/(4d²). The model integrates over the circular window at close range. Background is independent of source position. Use Scan & compare to vary one setting while keeping the others fixed.'],
  ['next procedure steps guide begin start help',l.steps.join('\n')],
  ['check setup problem invalid wrong error troubleshoot mistake missing',data.alert||(!last?'No gates recorded. '+l.steps[0]:'No current domain warning. '+l.steps.at(-1))],
  ['results current values reading measurements mean last count',origin+' · '+records.length+' records. '+(last?'Last record: '+last.join(' / ')+'. ':'')+data.L.map(q=>q.join(' = ')).join('\n')],

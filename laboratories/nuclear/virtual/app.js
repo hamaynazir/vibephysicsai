@@ -1,3 +1,4 @@
+import {renderStudy} from './investigations.js'
 import {displayState,shortcuts} from './front.js'
 import {bounds,normalize,choices,context,expectation,rangeOf,surveyPoint,surveyCSV} from './survey.js'
 import {bench} from './bench.js'
@@ -77,6 +78,13 @@ function graphFile(){
 let book,busy
 const newBook=()=>({sets:[],axis:'distance',serial:0,repeats:5})
 const sessions={},stage=bench($('stage'),interact,moveSource),lesson=()=>lessons[i],key=()=> 'vibe.nuclear.v2.'+i
+const level=()=>$('level').value
+$('level').onchange=()=>{
+ if(job||busy)return
+ if(tab===6||level()==='Basic')tab=0
+ document.body.dataset.level=level()
+ controls();scene();update()
+}
 const views=()=>['Bench','Cutaway',i===4?'Scope':i===5?'Events':'Signal']
 const law=()=>'<div class="law">'+renderToString(lesson().law,{output:'mathml',throwOnError:false})+'</div>'
 function switchTo(j,reset=false){
@@ -84,10 +92,11 @@ function switchTo(j,reset=false){
  if(p)sessions[i]={...snapshot(),book}
  i=j
  if(reset||!sessions[i]){
-  p=defaults(i);origin='Demo';r=series(i,p);book=reset&&book?{...book,limits:null}:newBook()
+  p=defaults(i);if(i===4)p.train='Periodic';origin='Demo';r=series(i,p);book=reset&&book?{...book,limits:null}:newBook()
   responseNote=reflection=trialSummary='';submitted=null;sequence=0;trialRows=[]
   if(track!=='Demonstration'){emptyRun();if(practical()&&i===5)p.tau=160+Math.floor(Math.random()*37)*10}
  }else ({p,r,origin,book,track,responseNote,reflection,submitted,sequence,trialSummary,trialRows}=sessions[i])
+ if(i===4&&p.train==='Periodic'&&['distance','angle'].includes(book.axis)){book.axis='gain';book.limits=null}
  if(location.protocol!=='file:')history.replaceState(null,'','#'+i)
  if($('overhead'))$('overhead').textContent='Top view'
  stage.frame()
@@ -125,6 +134,7 @@ function scene(){
  seg('views',views(),view,j=>{if(j!==view&&$('overhead'))$('overhead').textContent='Top view';view=j;scene();drawScreen()},['cube','inside','wave'])
  $('dragHint').hidden=!stage.top||view!==0||(i===4&&p.train==='Periodic')||(i===5?p.position==='Background':p.source!=='Source on')||origin==='Imported'||origin==='Manual example'
  $('screen').hidden=view!==2;$('stage').style.visibility=view===2?'hidden':'visible'
+ if($('overhead')&&!view&&$('overhead').textContent!=='3D view')$('overhead').textContent=([1,5].includes(i)||i===6&&p.mount==='Upright')?'Front view':'Top view'
  if(view!==2){stage.set(i,p,views()[view]);readout()}
 }
 function tune(k){
@@ -224,8 +234,10 @@ function controls(){
    if(job)return
    let k=e.dataset.key
    if(e.tagName==='INPUT'&&(!e.checkValidity()||!e.value)){e.value=p[k];return}
-   let preserve=['bins','kv','position','blv'].includes(k)||k==='source'&&i!==1||k==='iso'&&i===3||k==='distance'&&i===6||['uA','decay','emission','activity','age','radius','tau'].includes(k)&&origin==='Imported'&&i===6
+   let preserve=['mount','bins','kv','position','blv'].includes(k)||k==='source'&&i!==1||k==='iso'&&i===3||k==='distance'&&i===6||['uA','decay','emission','activity','age','radius','tau'].includes(k)&&origin==='Imported'&&i===6
    if(!preserve&&!permit()){controls();return}
+   if(k==='mount')stage.frame()
+   if(k==='train'){book.axis=e.value==='Periodic'?'gain':'distance';book.limits=null;stage.frame()}
    if(k==='iso')p.source='Source on'
    p[k]=e.tagName==='INPUT'?+e.value:e.value
    if(k==='ref'){book.limits=null;if(i===2)p.kv=.9;else{p.tau=p.ref==='Manual'?400:100;p.bg=p.ref==='Manual'?.35:.25}}
@@ -246,7 +258,7 @@ function controls(){
 function actions(){
  setupGeometry()
  let a=$('actions')
- document.querySelectorAll('#controls input,#controls select,#controls button,#speed,#track,#reset,#station button').forEach(e=>e.disabled=!!job||!!busy)
+ document.querySelectorAll('#controls input,#controls select,#controls button,#speed,#level,#track,#reset,#station button').forEach(e=>e.disabled=!!job||!!busy)
  if(busy){a.replaceChildren(btn('cancelSweep','Stop scan',endSweep,null,'main'));return}
  let desc=['','Run 100 intervals','Scan voltage','Scan both spectra','Acquire 20 gates','Run two-source series','Run 10 pairs'][i]
  let auto=btn('run',desc,()=>start('auto'),'play','main')
@@ -271,7 +283,7 @@ function start(kind,newSeed=false){
  }
  if(newSeed){p.seed=p.seed%2147483647+1;sequence=0}
  if(r.length>=6000)return toast('Save and clear this run first.')
- if(tab===4||tab===5||tab===3)tab=0
+ if(tab===4||tab===5||tab===3||tab===6)tab=0
  const tasks=plan(i,p,kind),batch=i===3&&p.mode==='MCA'?256:1,total=tasks.length/batch
  let pos=0,base=performance.now(),speed=$('speed').value
  const period=speed==='fast'?(kind==='single'?1250:Math.max(5,4500/total)):p.gate*1000/Number(speed)
@@ -338,7 +350,7 @@ function drawScreen(){
  let el=$('screen')
  if(i===4){
  let s=scope(p)
- const chain=['Detector','Preamp','Unipolar','SCA','Scaler'].map((name,k)=>{
+ const chain=[p.train==='Periodic'?'Pulser':'Detector','Preamp','Unipolar','SCA','Scaler'].map((name,k)=>{
  let flow=p.power&&p.wires.slice(0,k).every(Boolean)&&(k<3||s.pass)
  return '<span style="--pos:'+k+'" class="'+(flow?'flow':'break')+'">'+name+'</span>'
  }).join('')
@@ -368,7 +380,7 @@ function pulses(ms){
  if(blind())ev=ev?.filter(v=>v[1])
  if(i===2||i===3){
   const v=displayState(i,p,r,!!job).q
-  const level=i===2?voltage(v.kv,v.threshold).gain:v.blv+(v.mode==='MCA'?1/64:v.window)/2
+  const level=i===2?voltage(v.kv,v.threshold,v.amp).gain:v.blv+(v.mode==='MCA'?1/64:v.window)/2
   const peak=level/4*135
   a.strokeStyle='#007e86';a.lineWidth=3;a.beginPath()
   for(let j=0;j<175;j++){let x=j/18;a.lineTo(14+j,136-peak*x*x*Math.exp(2-x)/4)}a.stroke()
@@ -405,17 +417,25 @@ function update(){
   data.charts=[{title:'Recorded counts',x:'Gate',y:'Counts',series:[{label:'Observed',points:r.map((q,j)=>[j+1,q.row[1]])}]}]
   data.tables[0].head.splice(4,1);data.tables[0].rows.forEach(a=>a.splice(4,1))
   data.calc=data.calc.slice(0,1);data.discussion='Use the four measured rates to estimate recovery. Enter your estimate in Analysis to compare.'
-  if(tab===4)tab=0
+  if(tab===4||tab===6)tab=0
  }
  if(practical()&&!r.length){data.L=[];data.charts.forEach(g=>g.series=[]);data.tables.forEach(t=>t.rows=[])}
  journey()
  if(chart>=data.charts.length)chart=0;if(table>=data.tables.length)table=0
  seg('tabs',['Analysis','Measurements','Calculations','Theory','Scan & compare','Procedure'],tab,j=>{endSweep();tab=j;update()},['chart','table','calc','book','wave','guide'])
- if(blind())$('tabs4').hidden=true
+ if(blind()||level()==='Basic')$('tabs4').hidden=true
+ if(level()==='Basic'){$('tabs1').hidden=true;$('tabs2').hidden=true}
+ if(level()==='Advanced'&&!blind()){
+  const study=btn('study','Investigate',()=>{if(job||busy)return;tab=6;update()},'',tab===6?'active':'')
+  study.disabled=!!job||!!busy;$('tabs').append(study)
+ }else if(tab===6)tab=0
  let spacer=document.createElement('span');spacer.className='spacer'
  $('tabs').append(spacer,btn('export','Export',files,'download'))
+ const enlarged=$('results').classList.contains('expanded')
+ $('tabs').append(btn('expand',enlarged?'Restore':'Enlarge',()=>{$('results').classList.toggle('expanded');update();$('expand').focus()},'','soft'))
+ if(tab===6){renderStudy($('data'),i,p,r,data);if(view===2)drawScreen();return}
  if(tab===4){surveyView();if(view===2)drawScreen();return}
- if(!practical()&&(origin==='Simulation'||origin==='Demo'))data.calc.unshift('Source geometry · '+p.distance+' cm at '+(i===5?'±':'')+p.angle+'°. The modeled window intercepts '+f(100*expectation(i,p).geometry,4)+'% of isotropic emission. '+detail())
+ if(!(i===4&&p.train==='Periodic')&&!practical()&&(origin==='Simulation'||origin==='Demo'))data.calc.unshift('Source geometry · '+p.distance+' cm at '+(i===5?'±':'')+p.angle+'°. The modeled window intercepts '+f(100*expectation(i,p).geometry,4)+'% of isotropic emission. '+detail())
  let metrics='<div class="metrics">'+data.L.map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'
  let grid='<div class="row"><h3>Measurements · '+origin+'</h3><div class="spacer"></div>'+select('tablePick',data.tables.map(t=>t.name),table)+'</div>'+tableHTML(data.tables[table])
  let pick=i===3&&chart===0
@@ -474,23 +494,23 @@ function unknownSource(){
 }
 function guide(){
  let l=lesson()
- modal('Experiment 0'+i+' · Guide','<h3>'+l.goal+'</h3><ol>'+l.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+law()+'<p>'+l.theory+'</p><div class="note">The demo is a seeded example. Drag the source in Top view, or adjust distance and angle under the bench. Scan & compare records repeated gates separately. A new automatic run replaces the main measurements. Single gates accumulate after the first acquisition. Save before changing physical parameters. Time is accelerated.</div><a href="'+$('manual').href+'" target="_blank">Read original pages '+l.pages+'</a>')
+ modal('Experiment 0'+i+' · Guide','<h3>'+l.goal+'</h3><ol>'+l.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+law()+'<p>'+l.theory+'</p><div class="note">The demo is a seeded example. Drag the source in the bench view, or adjust distance and angle under the bench. Scan & compare records repeated gates separately. A new automatic run replaces the main measurements. Single gates accumulate after the first acquisition. Save before changing physical parameters. Time is accelerated.</div><a href="'+$('manual').href+'" target="_blank">Read original pages '+l.pages+'</a>')
 }
 function equipmentList(){
- const ids=[null,[13,14],[4,0,6,11],p.mode==='SCA'?[9,0,4,5,6,7,8,11,12]:[3,0,4],[10,5,0,6,7,8,9,11],[15,1,2],[16,1,2]][i]
+ const ids=[null,[1,2,17,18],[4,0,6,8,11],p.mode==='SCA'?[9,0,4,5,6,7,8,11,12]:[3,0,4],[10,5,0,6,7,8,9,11],[15,1,2],[16,1,2]][i]
  const descriptions=[null,
- 'A magnetic holder aligns a digital GM sensor with a generic beta sample. P7300269 informs this layout. The manual specifies counting intervals and leaves the isotope unspecified.',
+ 'P1314500 informs the supported magnetic board. The Type B tube faces the movable sample. Gate logging is a software extension. The manual specifies counting intervals and leaves the isotope unspecified.',
  'A Na-22 sample faces the NaI(Tl) crystal. The red supply readout is in volts. The separate scaler counts pulses above threshold. The manual scan covers 800–1000 V.',
  p.mode==='SCA'?'Co-60 and Na-22 share a NaI(Tl) detector. The manual uses a single-channel analyzer with a moving baseline. The PHYWE P2524215 setup uses an MCA. Choose Compare MCA to see that alternative.':'An optional MCA replaces the SCA rack. The separate monitor displays a 256-bin spectrum. Bias and amplification are implicit in this view.',
- 'Co-60 pulses pass through the PMT base, preamplifier, amplifier and SCA to the scaler. Tap the rack label for an unobstructed view of the sockets. The test pulser bypasses source geometry.',
- 'The two Sr-90 carriers can be withdrawn separately. Compare each single source with both present and with background. The counter also shows simulated missed events.',
- 'Choose Sr-90 or Na-22 on the tray. The manual window radius of 0.675 cm is an assumption independent of the PHYWE tube diameter. The reference preset changes recovery time and background.'][i]
+ 'Select a test pulser or detector under instrument settings. Detector pulses pass through the PMT base, preamplifier, amplifier and SCA to the scaler. Tap the rack label for an unobstructed view of the sockets. The test pulser bypasses source geometry.',
+ 'The downward-facing tube sits above two movable supports. A and B retain their coordinates across all four exposures. Compare each single source with both present and with background. The counter also shows simulated missed events.',
+ 'Choose Sr-90 or Na-22 on the tray. The manual window radius of 0.675 cm is an assumption independent of the PHYWE tube diameter. Select Rail or Upright in Instrument settings. Both fixtures use the same face-to-source distance. The upright frame is an illustrative laboratory stand.'][i]
  const link=(url,title)=>'<a target="_blank" rel="noopener" href="'+url+'">'+title+' ↗</a>'
  const entries=ids.map((id,j)=>{
   const e=equipment[id]
   return '<details '+(j?'':'open')+'><summary>'+e.name+' · '+(e.article||'Teaching model')+'</summary><p><strong>'+e.function+'</strong> · '+e.representedControls+(e.interfaces?' · '+e.interfaces:'')+'</p><p>'+(e.dimensions||'Dimensions unverified')+'. '+e.characteristics+'</p><p>'+e.model+'</p><p>'+e.verification+'</p>'+link(e.manufacturer?e.url:id===16?e.url:$('manual').href,e.manufacturer|| (id===16?'PHYWE comparison':'Lab manual'))+(e.photo?' · '+link(e.photo,'Setup or instrument photo'):'')+'</details>'
  }).join('')
- modal('Equipment · '+lesson().short,'<p>'+descriptions+'</p><p class="note">These original models use schematic dimensions and cable routes. The university equipment models have not been confirmed.</p>'+entries+'<p>'+link('equipment.json','Full database')+' · '+link($('manual').href,'Manual')+'</p>')
+ modal('Equipment · '+lesson().short,'<p class="note">Illustrative mounting · compressed distance scale. Use the distance and angle controls for physical values.</p><p>'+descriptions+'</p><p class="note">These original models use schematic dimensions and cable routes. The university equipment models have not been confirmed.</p>'+entries+'<p>'+link('equipment.json','Full database')+' · '+link($('manual').href,'Manual')+'</p>')
 }
 function files(){
  if(job||busy)return toast('Stop the acquisition before managing records.')
@@ -532,7 +552,7 @@ function files(){
  $('csv').onchange=async e=>{try{let file=e.target.files[0];if(!file)return;if(file.size>1000000)throw Error('CSV exceeds 1 MB.');let rows=parseCSV(i,await file.text());if(!permit())return;emptyRun();r=rows;origin='Imported';close();controls();scene();update();toast('Imported student measurements')}catch(e){$('msg').textContent=e.message}}
 }
 async function help(){
- let t=tutor(i,p,data,r,origin,equipment)
+ let t=tutor(i,p,data,r,origin,blind()?equipment.filter(e=>e.article!=='09005-00'):equipment)
  modal('Physics tutor','<p>'+lesson().title+' · '+origin+' · '+r.length+' records</p><div id="quick" class="modalActions"></div><textarea id="question" placeholder="Ask about this run…" aria-label="Your question"></textarea><div class="line"><span id="engine">Offline · local retrieval</span><button id="ask" class="main">Ask tutor</button></div><div class="answer" id="ans"></div><p>Answers use verified topics and the current calculation. Questions and measurements stay in this browser on the public site.</p>')
  let use=false
  function ask(q){let out=$('ans');out.textContent='Checking this run…';t.reply(q,use).then(s=>out.textContent=s)}
@@ -543,7 +563,7 @@ async function help(){
 for(let [id,txt,ic,fn] of [['manual','Manual','book'],['files','Notebook','files',files],['guide','Lab guide','guide',guide],['reset','Reset experiment','reset',()=>{if(permit())switchTo(i,true)}],['tutor','Physics tutor','tutor',help],['equip','Equipment','info',equipmentList],['close','Close','close',close]])fill(id,txt,ic,fn)
 if(stage.top){
  $('stage').title='Drag the source to position it. Drag elsewhere to orbit.'
- const topBtn=btn('overhead','Top view',()=>{if(view!==0){view=0;scene()}topBtn.textContent=stage.top()?'3D view':'Top view';$('inset').hidden=topBtn.textContent==='3D view'||i!==3||p.mode!=='SCA'},'cube')
+ const topBtn=btn('overhead','Top view',()=>{if(view!==0){view=0;scene()}topBtn.textContent=stage.top()?'3D view':(([1,5].includes(i)||i===6&&p.mount==='Upright')?'Front view':'Top view');$('inset').hidden=topBtn.textContent==='3D view'||i!==3||p.mode!=='SCA'},'cube')
  $('equip').after(topBtn)
 }
 for(let [ic,label,fn] of [['minus','Zoom out',()=>stage.zoom(1.15)],['plus','Zoom in',()=>stage.zoom(.86)],['home','Reset view',()=>{if($('overhead'))$('overhead').textContent='Top view';stage.frame();scene()}],['full','Full screen',()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('.scene').requestFullscreen?.()]]){if(!stage.top&&ic!=='full')continue;let b=btn(ic,'',fn,ic,'icon');b.title=label;b.setAttribute('aria-label',label);document.querySelector('.tools').append(b)}
@@ -553,6 +573,7 @@ function openExperiment(){
  if(j!==i||!p)switchTo(j)
 }
 window.addEventListener('hashchange',openExperiment)
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog').open&&$('results').classList.contains('expanded'))$('expand').click()})
 openExperiment()
 
 // Geometry controls and independent comparison notebook
@@ -576,6 +597,12 @@ function setupGeometry(){
  }
  $('surveyButton').onclick=()=>{if(job||busy)return;tab=4;update();$('results').scrollIntoView({block:'nearest',behavior:'smooth'})}
  let periodic=i===4&&p.train==='Periodic'
+ bar.classList.toggle('pulser',periodic)
+ if(periodic){
+  bar.querySelectorAll('.geometryField').forEach(q=>q.hidden=true)
+  const b=btn('detectorLink','Use detector',()=>interact('train'),'','soft')
+  b.disabled=!!job||!!busy;bar.prepend(b)
+ }
  for(const e of bar.querySelectorAll('input'))e.disabled=!!job||!!busy||periodic
  $('surveyButton').disabled=!!job||!!busy
  if(periodic)bar.title='A periodic pulser bypasses source geometry.'

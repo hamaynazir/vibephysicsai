@@ -230,7 +230,7 @@
     "manufacturer": null,
     "dimensions": null,
     "characteristics": "Two Sr-90 positions around the GM window.",
-    "model": "The source arms move symmetrically. The normal bisects the two positions. The manual setting is ±45°. The mount and tray are original teaching designs.",
+    "model": "Representative twin shelf with independent inserts. Symmetric angular offsets and equal source distances.",
     "url": "../index.html#page=22",
     "verification": "Manual geometry only",
     "function": "Select independent sources",
@@ -253,5 +253,27 @@
     "representedControls": "Distance, angle and radius",
     "interfaces": null,
     "photo": null
+  },
+  {
+    "name": "Magnetic GM holder",
+    "article": "09201-00",
+    "manufacturer": "PHYWE",
+    "url": "https://www.phywe.com/es/experimentos-sets/pruebas-para-el-nivel-secundario-i/fluctuaciones-estadisticas-y-distribucion-de-frecuencias-de-las-tasas-de-conteo_9418_10349/",
+    "function": "Alignment on board 02150-00",
+    "representedControls": "Position",
+    "model": "Schematic holder",
+    "characteristics": "Magnetic mounting",
+    "verification": "P1314500 parts list"
+  },
+  {
+    "name": "Magnetic source holder",
+    "article": "09202-00",
+    "manufacturer": "PHYWE",
+    "url": "https://www.phywe.com/es/experimentos-sets/pruebas-para-el-nivel-secundario-i/fluctuaciones-estadisticas-y-distribucion-de-frecuencias-de-las-tasas-de-conteo_9418_10349/",
+    "function": "Alignment on board 02150-00",
+    "representedControls": "Position",
+    "model": "Schematic holder",
+    "characteristics": "Magnetic mounting",
+    "verification": "P1314500 parts list"
   }
 ]

@@ -1,3 +1,4 @@
+import {geometryState} from './geometry.js'
 // All time units are seconds unless the field explicitly says otherwise.
 export const illustration=[21,60,70,62,33,85,69,54,82,76,81,31,40,50,25,82,42,51,89,77,77,27,33,43,35,52,63,53,64,76,65,34,44,55,39,58,32,60,56,72,73,45,29,67,46,52,47,65,55,65,77,52,65,76,54,64,79,58,65,99,76,46,57,67,45,65,54,67,58,78,76,59,65,80,75,66,88,56,67,77,87,56,67,87,54,65,57,84,54,65,87,56,64,75,52,65,54,89,64,78]
 export const steps=(n,f)=>Array.from({length:n},(_,i)=>f(i))
@@ -82,9 +83,9 @@ export function aperture(d,r,angle=0){
  return total/(2*rim.length)
 }
 export function acceptance(i,p){
- const r=[1,5,6].includes(i)?p.radius:1.9
+ const frame=geometryState(i,p),r=frame.radius
  const d=i===5?4:3, a=i===5?45:0
- const g=aperture(p.distance,r,p.angle)
+ const g=aperture(frame.distance,r,frame.angle)
  return {g,r,relative:g/aperture(d,r,a)}
 }
 export function transport(p,d,beta){
@@ -108,8 +109,8 @@ export function estimate(p,d,gross,bg){
  let abs=net/model.emitted,intr=abs/model.g,valid=intr>=0&&intr<=1&&net>unc*2
  return {...model,a,b,net,unc,abs,intr,valid,ug,ui:Math.hypot(unc/model.incident,intr*p.uA/100,intr*ug/model.g),ua:Math.hypot(unc/model.emitted,abs*p.uA/100)}
 }
-export function voltage(v,threshold){
- let gain=(v/.9)**7,accept=1/(1+Math.exp((threshold-gain)*11)),noise=1.7+Math.exp((v-.963)*48)
+export function voltage(v,threshold,amp=1){
+ let gain=amp*(v/.9)**7,accept=1/(1+Math.exp((threshold-gain)*11)),noise=1.7+Math.exp((v-.963)*48)
  return {gain,noise,signal:125*accept,relative:Math.hypot(.065,.018/gain,.01*noise/5)}
 }
 export function operating(rows){

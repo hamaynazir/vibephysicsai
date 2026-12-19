@@ -40,10 +40,10 @@ export function analyze(i,p,records,origin){
  'Poisson σ = √'+f(m)+' = '+f(s.s,4)+'. Gaussian FWHM ≈ 2.35482σ = '+(m>=20?f(W*s.s)+' counts.':'outside our approximation range.')]
  discussion=(m<20?'The fitted mean is small. Use Poisson probabilities, particularly in the tails.':'At this mean the normal curve can approximate central bins. Check the tails against the exact Poisson probabilities.')+' The variance-to-mean ratio is '+f(exp**2/m)+'. A stationary Poisson model predicts roughly one. W is a density. The plot integrates it across bin edges.'
  }else if(i===2){
- let q=group(r,0).map(([v,rows])=>[v,...pair(rows,1,T)]),ok=q.filter(a=>isFinite(a[3])),op=operating(ok),model=voltage(p.kv,p.threshold)
+ let q=group(r,0).map(([v,rows])=>[v,...pair(rows,1,T)]),ok=q.filter(a=>isFinite(a[3])),op=operating(ok),model=voltage(p.kv,p.threshold,p.amp)
  L=[['Paired settings',ok.length],['Candidate',op?f(op)+' kV':'—'],['Model gain',f(model.gain)+'×'],['Model noise',f(model.noise)+' cps']]
  add('Voltage response','Bias (kV)','Rate (cps)',seq('Net ± 1σ',ok.map(([x,,,y,u])=>[x,y,u])),seq('Gross',q.map(a=>[a[0],a[1]/T])),seq('Background',q.map(a=>[a[0],a[2]/T])))
- add('Illustrative peak width','Bias (kV)','FWHM / E (%)',seq('Model',q.map(([v])=>[v,100*voltage(v,p.threshold).relative])))
+ add('Illustrative peak width','Bias (kV)','FWHM / E (%)',seq('Model',q.map(([v])=>[v,100*voltage(v,p.threshold,p.amp).relative])))
  tab('Voltage scan','kV|Mean gross N|Mean BG N|Net cps|u (cps)',q);tab('Gates','kV|Mode|Counts',r)
  let a=ok.find(x=>x[0]===p.kv)||ok[0]
  calc=[a?'At '+a[0]+' kV, ('+f(a[1])+' − '+f(a[2])+') / '+T+' = '+f(a[3])+' cps. Combined standard uncertainty = '+f(a[4])+' cps.':'Pair a source and background gate at the same voltage.',
@@ -112,7 +112,7 @@ export function analyze(i,p,records,origin){
  calc=['A = '+p.activity+' × 2^(−'+p.age+' / '+a.half+') = '+f(a.activity)+' Bq. Emitted = '+f(a.yieldPer,4)+' × A = '+f(a.emitted)+' quanta/s.',
  'Disc fraction G = '+f(a.g,6)+' ± '+f(a.ug,6)+'. Far field ≈ '+f(a.small,6)+'. Incident = '+f(a.incident)+' s⁻¹. F(m) = m/(1−mτ). F('+f(a.a,3)+') − F('+f(a.b,3)+') = '+f(a.net,4)+' ± '+f(a.unc,4)+' cps.',
  a.valid?'Absolute = net/emitted = '+f(a.abs*100,4)+' ± '+f(a.ua*100,4)+'%. Intrinsic = net/incident = '+f(a.intr*100)+' ± '+f(a.ui*100)+'%.':'Require a positive net rate exceeding two standard errors and an intrinsic estimate ≤ 1.']
- discussion='Full yield assumes Sr-90/Y-90 equilibrium or Na-22 nuclear and annihilation photons. Single yield is the manual simplification. Off-axis acceptance uses the solid angle of the window. The beta model neglects transport and absorption. Age strongly affects sodium statistics. Errors include independent count noise and the specified activity uncertainty.'
+ discussion='Full yield assumes Sr-90/Y-90 equilibrium or Na-22 nuclear and annihilation photons. Single yield is the manual simplification. Off-axis acceptance uses the solid angle of the window. Beta losses use effective exponential attenuation and a window factor. Age strongly affects sodium statistics. Errors include independent count noise and the specified activity uncertainty.'
  if(!a.valid)alert='Efficiency unresolved at this setting. Check paired counts, exposure, activity and saturation.'
  }
  if(!n&&i!==4){

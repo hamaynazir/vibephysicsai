@@ -15,7 +15,7 @@ export function fallback(host,click,onMove){
   const bg=a.createLinearGradient(0,76,0,360)
   bg.addColorStop(0,'#f9fcff');bg.addColorStop(1,'#d6e3f3')
   rect(0,0,960,420,bg)
-  txt('2D   /   '+(mode==='Bench'?'Top view':'Internal view'),152,76,16,'#426789')
+  txt('2D   /   '+(mode==='Bench'?['','Board','Voltage','Spectrum','Electronics','Twin stand','Rail'][i]:'Internal view'),152,76,16,'#426789')
   if(mode==='Cutaway'){
    rect(85,139,790,150,ink);rect(97,151,766,126,'#d9effc',gm?'Gas volume':'PMT housing')
    if(gm){
@@ -29,36 +29,70 @@ export function fallback(host,click,onMove){
    }
    return
   }
-  const label=['','Digital GM sensor','NaI(Tl) + PMT','NaI(Tl) + PMT','NaI(Tl) + PMT','GM tube B','GM tube B'][i]
-  if(i===1||i===5){
-   a.strokeStyle='#a2bade'
-   for(let radius=30;radius<=130;radius+=25){a.beginPath();a.arc(220,210,radius,0,2*Math.PI);a.stroke()}
+  const vertical=i===5||i===6&&p.mount==='Upright'
+  const [cx,cy]=vertical?[245,185]:[220,216]
+  const wire=(x,y,u,v,color=ink)=>{a.lineWidth=4;a.strokeStyle=color;a.beginPath();a.moveTo(x,y);a.bezierCurveTo(x+75,y+12,u-40,v+60,u,v);a.stroke()}
+  const metal=a.createLinearGradient(0,181,0,248)
+  ;['#54677d','#e8f0fa','#97aabd','#384f65'].forEach((v,k)=>metal.addColorStop(k/3,v))
+  if(i===4){
+   rect(47,105,407,208,ink,'patch')
+   for(let j=0;j<5;j++){
+    const x=56+78*j
+    rect(x,119,72,175,'#eef5ff','patch');rect(x,120,72,32,[blue,teal,blue,'#675bb6',ink][j])
+    txt([p.train==='Periodic'?'TEST':'PMT','PRE','AMP','SCA','COUNT'][j],x+36,136,15,white)
+    txt([p.power?'ON':'OFF',p.pulse+'mV',p.gain+'×',p.lower+'V',n??'—'][j],x+36,182,15)
+    key(x+4,202,64,['Power','Peak','Gain','LLD','Gate'][j],['power','tune:pulse','tune:gain','tune:lower','START'][j])
+    if(j<4){
+     rect(x+46,257,20,21,p.wires[j]?teal:'#b83422','wire:'+j)
+     rect(x+85,257,20,21,ink,'wire:'+j)
+     if(p.wires[j])wire(x+55,268,x+95,268,j%2?blue:'#ce721e')
+    }
+   }
+   key(52,334,197,p.train==='Periodic'?'Pulser · '+p.period+' µs':'Detector · '+p.distance+' cm','train')
+   key(261,334,177,'Patch · '+p.wires.filter(Boolean).length+'/4','patch',teal)
+  }else{
+   if(i===1){
+    rect(39,95,417,245,ink);rect(45,101,405,232,'#eff7fa')
+    for(let j=0;j<20;j++)rect(47+21*j,102,1,230,'#cbdbe8')
+    for(let j=0;j<11;j++)rect(47,105+21*j,401,1,'#cbdbe8')
+    for(let j of [79,367])rect(j,340,52,16,ink)
+    txt('Magnetic board',338,128,17)
+   }
+   if(vertical){
+    rect(60,349,370,15,ink);rect(81,106,11,243,grey);rect(404,106,11,243,grey)
+    rect(81,118,334,13,blue);rect(226,78,38,107,ink,'inside')
+    rect(219,110,52,33,teal,'inside');rect(230,178,30,7,gold,'Window')
+    txt('GM',322,166);wire(246,83,496,188)
+   }else{
+    if(i===2){
+     rect(315,103,12,194,grey);rect(274,289,98,16,ink)
+     rect(277,320,152,48,ink,'tune:amp');txt('Gain '+p.amp+'×',352,343,19,white)
+    }
+    if(i===3||i===6){
+     rect(39,281,408,18,ink)
+     for(let j=0;j<35;j++)rect(47+j*11,284,2,j%5?6:12,white)
+     for(let j of [255,387])rect(j,227,17,54,blue)
+     if(i===6)key(274,325,168,'Scan rail','distanceScan',teal)
+    }
+    rect(cx,cy-(gm?17:33),207,gm?34:66,metal,'inside')
+    rect(cx,cy-(gm?15:31),8,gm?30:62,gold,'inside')
+    for(let x of [232,352,415])rect(x,cy-(gm?18:34),6,gm?36:68,ink)
+    rect(370,cy-21,51,42,blue,'inside')
+    txt(gm?'GM tube B':'NaI(Tl)  /  PMT',334,168,20)
+    wire(427,cy,498,233);if(!gm)wire(427,cy+7,498,264,'#ba4839')
+   }
+   const sources=i===5?['Sr 1','Sr 2'].filter(s=>p.position===s||p.position==='Both'):p.source==='Source on'?[i===1?'β':p.iso]:[]
+   for(let s of sources){
+    let t=p.angle*Math.PI/180*(s==='Sr 1'?-1:1),d=50+6*p.distance
+    let x=cx+d*(vertical?Math.sin(t):-Math.cos(t)),y=cy+d*(vertical?Math.cos(t):Math.sin(t))
+    if(vertical){rect(x-6,y+12,12,349-y-12,grey);rect(x-32,y+14,64,8,ink)}
+    a.beginPath();a.moveTo(x,y)
+    for(let sign of [-1,1])a.lineTo(cx+(vertical?sign*16:0),cy+(vertical?0:sign*(gm?15:30)))
+    a.closePath();a.fillStyle='#1972ef35';a.fill()
+    rect(x-30,y-16,60,32,s==='Sr 1'?teal:blue,i===5?s:'Source');txt(s,x,y,16,white)
+   }
+   txt(p.distance+' cm  ·  '+(i===5?'±':'')+p.angle+'°',vertical?246:530,375,19)
   }
-  if(i===6)for(let j=0;j<28;j++)rect(58+j*6,287,2,j%5?10:18,ink)
-  const metal=a.createLinearGradient(0,gm?191:178,0,gm?229:242)
-  ;['#6d8091','#e9eff3','#b1c0d3','#536580','#9aacc3'].forEach((v,k)=>metal.addColorStop(k/4,v))
-  rect(220,gm?191:178,210,gm?38:64,metal,'inside')
-  for(let x of [220,231,356,376])rect(x,gm?190:177,4,gm?40:66,ink)
-  rect(212,gm?195:184,8,gm?30:52,'#bc9b6a','inside')
-  for(let j=0;j<(gm?1:2);j++){
-   a.strokeStyle=j?'#b34134':ink;a.lineWidth=5;a.beginPath();a.moveTo(440,200+j*20)
-   a.bezierCurveTo(513,200+j*20,425,340+j*16,515,300+j*16);a.stroke()
-  }
-  rect(385,176,65,68,blue,'inside')
-  rect(391,181,53,57,'#0c3874','inside')
-  for(let j=0;j<4;j++)rect(397+j*11,189,5,42,'#6894c4')
-  txt(label,350,148)
-  const sources=i===5?['Sr 1','Sr 2'].filter(s=>p.position===s||p.position==='Both'):p.source==='Source on'&&!(i===4&&p.train==='Periodic')?[i===1?'β':p.iso]:[]
-  for(let s of sources){
-   let t=p.angle*Math.PI/180*(s==='Sr 1'?-1:1),d=50+6*p.distance
-   let x=220-d*Math.cos(t),y=210+d*Math.sin(t)
-   a.beginPath();a.moveTo(x,y);a.lineTo(212,gm?195:184);a.lineTo(212,gm?225:236);a.closePath()
-   a.fillStyle='#1972ef28';a.fill()
-   a.beginPath();a.moveTo(x,y);a.lineTo(215,210);a.strokeStyle=blue;a.lineWidth=2;a.setLineDash([4,4]);a.stroke();a.setLineDash([])
-   rect(x-35,y-17,70,34,s==='Na-22'?'#794abc':teal,i===5?s:'Source');txt(s,x,y,17,white)
-  }
-  txt(p.distance+' cm   ·   '+p.angle+'°',330,313)
-  if(sources.length)txt('Drag the source to adjust geometry',257,349,16,'#456182')
   rect(493,113,424,223,'#a0b3ca')
   rect(490,107,424,223,ink)
   rect(501,118,402,200,'#eef4fc')
@@ -111,14 +145,14 @@ export function fallback(host,click,onMove){
   const [x,y]=coords(e)
   const hit=boxes.findLast(t=>['Source','Sr 1','Sr 2'].includes(t.k)&&x>=t.x&&x<t.x+t.w&&y>=t.y&&y<t.y+t.h)
   if(!hit)return
-  drag={x,y,side:hit.k==='Sr 1'?-1:1,dx:hit.x+35-x,dy:hit.y+17-y}
+  drag={x,y,side:hit.k==='Sr 1'?-1:1,dx:hit.x+30-x,dy:hit.y+16-y}
   canvas.setPointerCapture(e.pointerId)
  }
  canvas.onpointermove=e=>{
   if(!drag)return
   const [x,y]=coords(e)
   if(Math.hypot(x-drag.x,y-drag.y)<4&&!skipClick)return
-  const dx=Math.max(1,220-x-drag.dx),dy=y+drag.dy-210
+  const dx=Math.max(1,(i===5||i===6&&p.mount==='Upright')?y+drag.dy-185:220-x-drag.dx),dy=(i===5||i===6&&p.mount==='Upright')?x+drag.dx-245:y+drag.dy-216
   drag.value={distance:(Math.hypot(dx,dy)-50)/6,angle:drag.side*Math.atan2(dy,dx)*180/Math.PI}
   skipClick=true;onMove(drag.value,false)
  }
