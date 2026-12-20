@@ -24,7 +24,7 @@ export function shortcuts(i,p){
   case 1:return [['Count logger','Count logger'],src,['Source rate','tune:rate'],...common]
   case 2:return [['HV supply','HV supply'],['−10 V','step:kv:-1'],['+10 V','step:kv:1'],src,['Threshold','tune:threshold'],cut]
   case 3:return [[p.mode==='SCA'?'NIM rack':'MCA',p.mode==='SCA'?'NIM rack':'MCA'],['Swap isotope','swap'],src,...(p.mode==='SCA'?[['BLV','tune:blv'],['Window','tune:window']]:[]),[p.mode==='SCA'?'Compare MCA':'Return to SCA','mode']]
-  case 4:return [['Oscilloscope','Oscilloscope'],['NIM rack','NIM rack'],['Patch leads','patch'],['CH 1 · '+p.probe,'probe'],['CH 2 · '+p.compare,'compare'],['Scope','signal']]
+  case 4:return [['Oscilloscope','Oscilloscope'],['NIM rack','NIM rack'],['Patch leads','patch'],['CH 1 · '+p.probe,'probe'],['CH 2 · '+p.compare,'compare'],['Scope','signal'],['Save scope grid','paper']]
   case 5:return [['GM counter','GM counter'],...['Sr 1','Sr 2'].map((s,j)=>[(p.position===s||p.position==='Both'?'Remove ':'Insert ')+s,'sr:'+(j+1)]),['Dead time','tune:tau'],['Events','signal']]
   case 6:return [['GM counter','GM counter'],['Swap isotope','swap'],src,['Activity','tune:activity'],['Window radius','tune:radius'],['Scan rail','distanceScan']]
  }

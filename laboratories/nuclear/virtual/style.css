@@ -163,3 +163,31 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .pin.samplePin,.pin.samplePin:active{transform:translate(-50%,calc(-100% - 6px));white-space:nowrap;min-height:21px;padding:2px 5px;font-size:10px}
 .pin.samplePin:before{height:7px}
 .pin.samplePin:after{margin-top:5px;width:4px;height:4px;margin-left:-3px;border-width:1px}
+.benchRail{display:flex;gap:18px;align-items:center;padding:8px 18px;background:#f7fbff;border-bottom:1px solid #dce7f3;color:#345375;font-size:12px}
+.benchRail button{font-weight:650;padding:4px 0;color:#1757b0}
+#connection::before{content:"";height:8px;width:8px;border-radius:50%;background:#0e9678}
+#connection.openLink::before{background:#bf4a19}
+#connection.openLink{color:#a6320f}
+#reading{margin-left:auto;font-variant-numeric:tabular-nums}
+dialog:has(#partsGrid){max-width:min(92vw,855px)}
+#partsGrid{display:grid;grid-template-columns:31% 1fr;gap:18px}
+#partsGrid>*{min-width:0}
+#partList{display:flex;flex-direction:column;max-height:480px;overflow-y:auto;gap:3px;scrollbar-width:thin}
+#partList button{font-size:13px;justify-content:start;text-align:left;padding:10px 12px;color:#234167;background:#f5f8fc;flex:none}
+#partList button[aria-pressed=true]{color:white;background:#205bcc}
+#partList button.off{box-shadow:inset 4px 0 #e9802c}
+#solid{display:block;width:100%;touch-action:none;cursor:grab}
+.partStage{background:radial-gradient(ellipse at 50% 34%,#fff,#e4edf9);border-radius:15px;overflow:hidden}
+#partTools,#pathway{display:flex;gap:5px;align-items:center;justify-content:center;padding:8px;flex-wrap:wrap}
+#partTools button{background:white;padding:6px 12px;font-size:12px}
+#partInfo h3{margin:14px 0 5px}
+#partInfo p{margin:6px 0;font-size:14px;line-height:1.45}
+#partInfo .route{font-weight:600;color:#115c78}
+#partSelect{display:none}
+.pathText{padding:20px;border-radius:13px;background:#f0f7ff;min-height:130px}
+.pathText strong{color:#154db4;font-size:22px;line-height:1.4}
+#pathway button{position:relative}
+#pathway button.main:after{content:"";position:absolute;height:3px;background:#02a89a;left:5%;bottom:-6px;animation:traceBeat 2.4s ease-out forwards}
+@keyframes traceBeat{from{width:5%}to{width:90%}}
+@media(prefers-reduced-motion:reduce){#pathway button.main:after{animation:none;width:90%}}
+@media(max-width:650px){#partList,#reading{display:none}#partsGrid{display:block}#partSelect{display:block;width:100%;margin-bottom:10px}dialog:has(#partsGrid){padding:14px}#partTools button{padding:6px 8px}#partActions,#resources{flex-wrap:wrap}.benchRail{justify-content:space-between}}

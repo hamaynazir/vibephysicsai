@@ -3,7 +3,7 @@ import {scope} from './analysis.js'
 export function fallback(host,click,onMove){
  const canvas=document.createElement('canvas'),a=canvas.getContext('2d')
  canvas.width=960;canvas.height=420;host.prepend(canvas)
- let i,p,n,records=[],mode,boxes=[],drag=null,skipClick=false
+ let i,p,n,elapsed=0,records=[],mode,boxes=[],drag=null,skipClick=false
  const ink='#173359',blue='#255db5',teal='#008e91',gold='#ffac3a',grey='#a7b9ce',white='#fff'
  const rect=(x,y,w,h,c,k)=>{a.fillStyle=c;a.fillRect(x,y,w,h);if(k)boxes.push({x,y,w,h,k})}
  const txt=(s,x,y,size=20,c=ink)=>{a.font='bold '+size+'px Arial';a.textBaseline='middle';a.textAlign='center';a.fillStyle=c;a.fillText(s,x,y)}
@@ -15,7 +15,7 @@ export function fallback(host,click,onMove){
   const bg=a.createLinearGradient(0,76,0,360)
   bg.addColorStop(0,'#f9fcff');bg.addColorStop(1,'#d6e3f3')
   rect(0,0,960,420,bg)
-  if(i!==5||mode!=='Bench')txt('2D   /   '+(mode==='Bench'?['','Board','Voltage','Spectrum','Electronics','Two sources','Rail'][i]:'Internal view'),152,76,16,'#426789')
+  if((i!==5&&!(i===4&&p.train!=='Periodic'))||mode!=='Bench')txt('2D   /   '+(mode==='Bench'?['','Board','Voltage','Spectrum','Electronics','Two sources','Rail'][i]:'Internal view'),152,76,16,'#426789')
   if(mode==='Cutaway'){
    rect(85,139,790,150,ink);rect(97,151,766,126,'#d9effc',gm?'Gas volume':'PMT housing')
    if(gm){
@@ -106,8 +106,14 @@ export function fallback(host,click,onMove){
     a.closePath();a.fillStyle='#1972ef35';a.fill()
     rect(x-30,y-16,60,32,s==='Sr 1'?teal:blue,i===5?s:'Source');txt(s,x,y,16,white)
    }
-   txt(p.distance+' cm  ·  '+(i===5?'±':'')+p.angle+'°',vertical?246:530,375,19)
+   txt(p.distance+' cm  ·  '+(i===5?'±':'')+p.angle+'°',vertical?378:510,355,19)
   }
+  if(i===6)txt('m rule',365,374,15)
+  if(i===4&&p.train!=='Periodic'){txt('Co-60 → NaI(Tl) · '+p.distance+' cm / '+p.angle+'°',240,78,17)}
+  if(i===4)key(676,351,182,'Save traces','paper',teal)
+  if(i===3&&p.mode==='MCA')txt('HV '+Math.round(p.kv*1000)+' V  ·  USB → PC',740,367,17)
+  if(i===1||i===5)key(711,351,154,p.biasOff?'Bias off':'500 V','inspect:bias',p.biasOff?'#9d4316':ink)
+  if(i===2)txt('PRE → AMP → threshold',696,371,17)
   rect(493,113,424,223,'#a0b3ca')
   rect(490,107,424,223,ink)
   rect(501,118,402,200,'#eef4fc')
@@ -178,5 +184,5 @@ export function fallback(host,click,onMove){
   const hit=boxes.findLast(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h)
   if(hit)click(hit.k)
  }
- return {set(j,q,m){i=j;p=q;mode=m;draw()},feed(v){p=v.q;n=v.n;records=v.records;draw()},reposition(q){p=q;draw()},frame(){},zoom(){}}
+ return {set(j,q,m){i=j;p=q;mode=m;draw()},feed(v){p=v.q;n=v.n;elapsed=v.elapsed||0;records=v.records;draw()},reposition(q){p=q;draw()},frame(){},zoom(){}}
 }

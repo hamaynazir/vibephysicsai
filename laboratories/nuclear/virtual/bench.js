@@ -22,7 +22,7 @@ export function bench(host,click,onMove){
  env.mapping=T.EquirectangularReflectionMapping
  scene.environment=env;scene.environmentIntensity=.94
  let canvas=renderer.domElement
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));host.prepend(canvas)
+ renderer.setPixelRatio(Math.min(devicePixelRatio,host.clientWidth<520||navigator.hardwareConcurrency<=4?1.2:1.8));host.prepend(canvas)
  const controls=new OrbitControls(cam,canvas)
  controls.enablePan=false;controls.enableDamping=true;controls.minDistance=3;controls.maxDistance=32
  controls.maxPolarAngle=Math.PI*.494;controls.minPolarAngle=.25
@@ -349,7 +349,7 @@ export function bench(host,click,onMove){
  return {set(i,p,m='Bench'){let next=idx!==i||mode!==m||p.mount!==state?.mount;if(next){overhead=false;focus=''};idx=i;state={...p};mode=m;host.classList.toggle('internal',m!=='Bench');clear();if(m==='Bench'){apparatus();if(focus&&!labels.some(l=>l.el.textContent===focus))frame()}else inside();size(next);dirty=true},reposition,top(){overhead=!overhead;frame();return overhead},
  feed(v){
    if(!rig){state=v.q;return}
-   if(v.running&&v.last?.events?.length&&v.acquired!==evt[0])evt=[v.acquired,performance.now(),v.last.events[0][1]]
+   if(idx===1&&v.running&&v.n>0&&v.n!==evt[3])evt=[v.acquired,performance.now(),true,v.n];else if(idx!==1&&v.running&&v.last?.events?.length&&v.acquired!==evt[0])evt=[v.acquired,performance.now(),v.last.events[0][1]]
    run=v.running
    const q=v.q
    if(q.source!==state.source||q.iso!==state.iso||q.position!==state.position){

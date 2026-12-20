@@ -1,3 +1,5 @@
+import {partsPanel,tracePanel,check,paper} from './workshop.js'
+import {inventory} from './inventory.js'
 import {renderStudy} from './investigations.js'
 import {displayState,shortcuts} from './front.js'
 import {bounds,normalize,choices,context,expectation,rangeOf,surveyPoint,surveyCSV} from './survey.js'
@@ -77,7 +79,7 @@ function graphFile(){
 }
 let book,busy
 const newBook=()=>({sets:[],axis:'distance',serial:0,repeats:5})
-const sessions={},stage=bench($('stage'),interact,moveSource),lesson=()=>lessons[i],key=()=> 'vibe.nuclear.v2.'+i
+const sessions={},stage=bench($('stage'),interact,moveSource),lesson=()=>lessons[i],key=()=> 'vibe.nuclear.v4.'+i
 const level=()=>$('level').value
 $('level').onchange=()=>{
  if(job||busy)return
@@ -113,6 +115,8 @@ function readout(){
  const v=displayState(i,p,r,!!job)
  if(blind()){v.q.blind=true;v.last=v.last?{row:v.last.row}:null}
  if(job?.liveCount!=null)v.n=job.liveCount
+ v.elapsed=job?.elapsed??(v.last?p.gate:0)
+ if(check(i,p).length){v.n=null;v.last=null}
  v.running=!!job&&!job.paused;v.acquired=r.length;stage.feed(v)
  if(!$('inset').hidden)$('inset').innerHTML=insetGraphic(i,v)
  if(view===1)$('live').textContent=[1,5,6].includes(i)?'Slow motion · electrons to wire, ions to wall':'Slow motion · light → photoelectrons → gain '+f(voltage(v.q.kv,v.q.threshold,i===2?v.q.amp:v.q.amplification).gain)+'×'
@@ -175,6 +179,8 @@ function interact(name){
  }
 
  const change=(key,val)=>{let e=$(key);e.value=val;e.onchange()}
+ if(cmd==='inspect')return equipmentList(k)
+ if(name==='paper')return paper(p)
  if(name==='START')return start('single')
  if(name==='AUTO')return start('auto')
  if(name==='distanceScan')return start('scan')
@@ -242,6 +248,7 @@ function controls(){
    p[k]=e.tagName==='INPUT'?+e.value:e.value
    if(k==='ref'){book.limits=null;if(i===2)p.kv=.9;else{p.tau=p.ref==='Manual'?400:100;p.bg=p.ref==='Manual'?.35:.25}}
    if(i===3&&['kv','amplification'].includes(k))p.centers=fitSeeds(p)
+   if(['mode','train'].includes(k))p.unplugged=[]
    if(k==='mode'){chart=table=0;stage.frame()}
    if(k==='iso'){peak=0;book.limits=null}
    if(!preserve){
@@ -275,6 +282,7 @@ function stop(){
 }
 function start(kind,newSeed=false){
  if(job||busy)return
+ if(check(i,p).length)return toast('Check connections · '+check(i,p).join(', '))
  if(i===4&&(p.lower>=p.upper||!p.power||p.wires.includes(false)))return toast('Check power, patch links and discriminator limits.')
  if(origin!=='Simulation'||kind!=='single'){
   if(!permit())return
@@ -296,7 +304,7 @@ function start(kind,newSeed=false){
   while(pos<count){for(let k=0;k<batch;k++)r.push(measure(i,p,tasks[pos*batch+k],sequence+r.length));pos++}
   job.pos=pos;bar.value=Math.min(1,elapsed/(period*total))
   if(pos===total){stop();toast('Acquisition complete · '+r.length+(r.length===1?' record':' records'));return}
-  const t=(elapsed/period-pos)*p.gate
+  const t=(elapsed/period-pos)*p.gate;job.elapsed=t
   if(i===1){
    if(job.active!==pos){job.active=pos;job.preview=measure(i,p,[],sequence+r.length,100000)}
    const stamps=job.preview.events
@@ -309,7 +317,7 @@ function start(kind,newSeed=false){
   const recent=r.at(-1)?.row
   const label=!recent||i===1?'':i===4?'Last gate':i===5?recent[0]:i===3?recent[0]+' · '+(batch===1?f(recent[1],2)+' V':'MCA')+' · '+recent[2]:recent[0]+(i===2?' kV · ':' cm · ')+recent[1]
   $('live').textContent=(label?'Last · '+label+' · '+recent.at(-1)+' counts | ':'')+(job.liveCount!=null?job.liveCount+' counts · ':'')+f(t,1)+' / '+p.gate+' s · '+(speed==='fast'?'accelerated':speed+'×')+' · '+pos+' complete'
-  if(now-last>160){last=now;if(job.rendered!==pos){job.rendered=pos;update()}else if(i===1)readout()}
+  if(now-last>(i===1||i===6?65:160)){last=now;if(job.rendered!==pos){job.rendered=pos;update()}else if(i===1||i===6)readout()}
  },40)
 }
 function togglePause(){
@@ -362,20 +370,21 @@ function drawScreen(){
  p.ca=Math.min(9*p.time,Math.max(-p.time,p.ca));p.cb=Math.min(9*p.time,Math.max(-p.time,p.cb))
  update()}
  plot($('signalPlot'),s.g)
+ el.querySelector('.line').append(btn('gridSave','Save grid',()=>paper(p),null,'soft'))
  }else{
- el.innerHTML='<canvas id="pulse" width="900" height="270" style="width:100%;height:90%"></canvas><div id="eventText" class="line"></div>'
+ el.innerHTML='<canvas id="eventCanvas" width="900" height="270" style="width:100%;height:90%"></canvas><div id="eventText" class="line"></div>'
  }
 }
 function pulses(ms){
  requestAnimationFrame(pulses)
- if(view!==2||i===4||!$('pulse')||document.hidden)return
+ if(view!==2||i===4||!$('eventCanvas')||document.hidden)return
  if(ms-(pulses.last||0)<33)return
  pulses.last=ms
  if(job?.paused)return
- let a=$('pulse').getContext('2d'),q=displayState(i,p,r,!!job).last,ev=q?.events
+ let a=$('eventCanvas').getContext('2d'),q=displayState(i,p,r,!!job).last,ev=q?.events
  a.clearRect(0,0,900,270);a.strokeStyle='#d6e1f0';a.lineWidth=1
  for(let j=0;j<900;j+=30){a.beginPath();a.moveTo(j,0);a.lineTo(j,270);a.moveTo(0,j);a.lineTo(900,j);a.stroke()}
- if(job?.preview&&i===1){q=job.preview;ev=q.events.slice(0,65).filter(a=>a[0]<=((ms-job.base)/job.period-job.pos)*p.gate)}
+ if(job?.preview&&i===1){q=job.preview;ev=q.events.slice(0,job.liveCount??0)}
  let end=job?.preview&&i===1?p.gate:ev?.at(-1)?.[0]||p.gate
  let count=job?.preview&&i===1?job.liveCount:q?.row.at(-1)||0
  if(blind())ev=ev?.filter(v=>v[1])
@@ -390,7 +399,7 @@ function pulses(ms){
    a.fillStyle='#c95712';a.fillRect(8,136-limit/4*135,192,1.5)
   }
  }
- let t=matchMedia('(prefers-reduced-motion: reduce)').matches?1:ms%6500/6500
+ let t=job?.preview&&i===1?job.elapsed/p.gate:matchMedia('(prefers-reduced-motion: reduce)').matches?1:ms%6500/6500
  for(let [s,ok] of ev||[]){
  let x=s/end*885+2;a.strokeStyle=ok?'#1564ed':'#ed7229';a.lineWidth=2.8
  a.beginPath();a.moveTo(x,215);a.lineTo(x,ok?(i===2||i===3?153:52):178);a.lineTo(x+6,215);a.stroke()
@@ -400,17 +409,28 @@ function pulses(ms){
  a.fillStyle='#274460';a.font='16px system-ui'
  a.fillText('0',4,244);a.fillText(f(end*1000,2)+' ms',772,244)
  if(i>=5&&!blind())a.fillText('Dead-time bands · '+p.tau+' μs',300,244)
- $('eventText').textContent=!ev?.length?'No recorded arrivals for this selection.':i>=5&&!blind()?'Blue detected · orange missed · '+f(end*1000*t,2)+' ms of '+f(end*1000)+' ms':'Simulated arrival times · '+count+' counts in '+p.gate+' s · first 65 arrivals maximum'
+ $('eventText').textContent=!ev?.length?'No recorded arrivals for this selection.':i>=5&&!blind()?'Blue detected · orange missed · '+f(end*1000*t,2)+' ms of '+f(end*1000)+' ms':'Simulated arrival times · '+count+' counts in '+p.gate+' s · '+(job?.preview&&i===1?'live gate':'up to 65 arrivals shown')
 }
 requestAnimationFrame(pulses)
 function tableHTML(t){
  return '<div class="scroll"><table><thead><tr>'+t.head.map(a=>'<th>'+a+'</th>').join('')+'</tr></thead><tbody>'+t.rows.map(row=>'<tr>'+t.head.map((_,j)=>'<td>'+(typeof row[j]==='string'?row[j]:f(row[j],5))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
 }
 function update(){
+ const missing=check(i,p),connection=$('connection'),monitor=i===4&&inventory(i,p).find(x=>['ch1','ch2','feed1'].includes(x.id)&&p.unplugged?.includes(x.id))
+ connection.textContent=missing.length?'Open · '+missing[0]:monitor?'Open · '+monitor.name:'Connections'
+ connection.classList.toggle('openLink',!!missing.length||!!monitor)
+ $('reading').textContent=missing.length?'Acquisition blocked':practical()?'Practical':i===1?'Gate · '+p.gate+' s':i===2?'Bias · '+Math.round(p.kv*1000)+' V':i===3?p.mode+' · '+p.iso:i===4?p.probe+' / '+p.compare:i===5?'Recovery · '+p.tau+' µs':'Window · '+f(p.radius*10,2)+' mm radius'
+ $('trace').disabled=!!missing.length||!!job||!!busy
+ if(missing.length)$('live').textContent='Open link · '+missing.join(', ')+'. Previous records retained.'
+
  if(job&&job.kind==='replay')$('status').textContent='Replay · '+r.length
  if(!job)$('status').textContent=origin==='Demo'?'Simulated demo':origin==='Simulation'?(r.length?r.length+(r.length===1?' record':' records'):'Ready'):origin
  data=analyze(i,p,r,origin)
  readout()
+ if(i===1&&r.length&&!practical()){
+ const mean=avg(r.map(x=>x.row[0]))
+ data.L.push(['Relative Poisson SD',mean>0?f(100/Math.sqrt(mean))+'%':'—'])
+ }
  if(i===3)data.tables.push({name:'Raw gates',head:schemas[i],rows:r.map(q=>q.row)})
  if(trialRows.length&&i===5){data.tables.push({name:'Trial study',head:['Valid trial','Estimate µs','Error µs'],rows:trialRows});data.calc.push(trialSummary)}
  if(blind()){
@@ -500,7 +520,17 @@ function guide(){
  let l=lesson()
  modal('Experiment 0'+i+' · Guide','<h3>'+l.goal+'</h3><ol>'+l.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+law()+'<p>'+l.theory+'</p><div class="note">The demo is a seeded example. Drag the source in the bench view, or adjust distance and angle under the bench. Scan & compare records repeated gates separately. A new automatic run replaces the main measurements. Single gates accumulate after the first acquisition. Save before changing physical parameters. Time is accelerated.</div><a href="'+$('manual').href+'" target="_blank">Read original pages '+l.pages+'</a>')
 }
-function equipmentList(){
+function equipmentList(initial){
+ if(typeof initial!=='string')initial=null
+ partsPanel(i,p,equipment,name=>{if(view!==0){view=0;scene()}interact(name)},()=>{controls();scene();update()},referenceList,!!job||!!busy,practical(),initial)
+}
+$('trace').onclick=()=>tracePanel(i,p,r,practical())
+$('connection').onclick=()=>{
+ const items=inventory(i,p),open=items.find(x=>p.unplugged?.includes(x.id)||x.id==='bias'&&p.biasOff)
+ const patch=i===4?(!p.power?'psu':['in','shape','disc','logic'][p.wires.indexOf(false)]):null
+ equipmentList(open?.id||patch||items.find(x=>['bias','power','signal'].includes(x.shape))?.id)
+}
+function referenceList(){
  const ids=[null,[1,2,17,18,19],[4,0,6,8,11],p.mode==='SCA'?[9,0,4,5,6,7,8,11,12]:[3,0,4],[10,5,0,6,7,8,9,11],[15,1,2],[16,1,2,20]][i]
  const descriptions=[null,
  'P1314500 informs the supported magnetic board. The tube axis is horizontal on an upright magnetic board. The Type B tube faces the movable sample. Gate logging is a software extension. The manual specifies counting intervals and leaves the isotope unspecified.',
@@ -557,6 +587,11 @@ function files(){
 }
 async function help(){
  let t=tutor(i,p,data,r,origin,blind()?equipment.filter(e=>e.article!=='09005-00'):equipment)
+ t.blocks.unshift(...inventory(i,p,equipment).map(x=>[x.name+' apparatus lead connection',x.name+' · '+x.role+'. '+x.link+'. '+x.ref+'.']))
+ const faults=check(i,p)
+ if(faults.length)t.blocks.unshift(['fault missing open setup troubleshoot power cable connection problem error invalid check','Open Connections and restore '+faults.join(', ')+'. Saved readings are from an earlier setup.'])
+ if(practical())t.blocks.splice(0,t.blocks.length,...t.blocks.filter(([key])=>!/results current|uncertainty calculation|answer solution|manufacturer specs/.test(key)))
+ if(practical())t.blocks.unshift(['results calculations answer solution values formula quiz hint',predictions[i]+' '+hints[i]])
  modal('Physics tutor','<p>'+lesson().title+' · '+origin+' · '+r.length+' records</p><div id="quick" class="modalActions"></div><textarea id="question" placeholder="Ask about this run…" aria-label="Your question"></textarea><div class="line"><span id="engine">Offline · local explanations and your measurements</span><button id="ask" class="main">Ask tutor</button></div><div class="answer" id="ans"></div><p>Answers use verified topics and the current calculation. Questions and measurements stay in this browser on the public site.</p>')
  let use=false
  function ask(q){let out=$('ans');out.textContent='Checking this run…';t.reply(q,use).then(s=>out.textContent=s)}
@@ -713,6 +748,7 @@ function detail(){
 }
 function beginSweep(single){
  if(busy||job)return
+ if(check(i,p).length)return toast('Restore open links before scanning.')
  const axis=book.axis,spec=choices(i,p).find(v=>v[0]===axis)
  const message=s=>$('scanStatus').textContent=s
  if(i===4&&p.lower>=p.upper)return message('Correct the discriminator limits first.')

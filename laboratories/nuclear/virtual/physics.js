@@ -205,9 +205,9 @@ export const links=['PMT → PRE','PRE → AMP','AMP → SCA','SCA → COUNT']
 export function signal(p){
  let on=i=>p.power&&p.wires.slice(0,i).every(Boolean),A=p.pulse*.001,raw=on(2)?p.gain*A:0,clip=x=>Math.max(-5,Math.min(5,x)),peak=clip(raw),pass=peak>p.lower&&peak<p.upper&&on(3)
  const pulse=t=>{
-  if(t<0)return [0,0,0,0,0]
+  if(t<0)return [0,0,0,0,0,0]
   let x=t/p.shape,g=x*x*Math.exp(2-x)/4
-  return [on(0)?A*.4*Math.exp(-t/.23):0,on(1)?A*Math.exp(-t/20):0,clip(raw*g),clip(raw*g*(2-x)/.85),pass&&x>=2.1&&x<2.1+.8/p.shape?1:0]
+  return [on(0)?A*.4*Math.exp(-t/.23):0,on(1)?A*Math.exp(-t/20):0,clip(raw*g),clip(raw*g*(2-x)/.85),pass&&x>=2.1&&x<2.1+.8/p.shape?1:0,on(1)?A*Math.exp(-t/20)/(p.pad||10):0]
  }
  let width=0
  for(let i=0;i<1000;i++)if(peak>0&&pulse(i*.01*p.shape)[2]>=peak/2)width+=.01*p.shape

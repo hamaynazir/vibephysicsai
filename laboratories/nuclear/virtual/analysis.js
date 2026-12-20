@@ -1,4 +1,4 @@
-import {transport,sum,avg,steps,stats,voltage,operating,signal,deadAnalysis,estimate,observed,fit,calibration,energies,W,sq,efficiency} from './physics.js'
+import {sd,transport,sum,avg,steps,stats,voltage,operating,signal,deadAnalysis,estimate,observed,fit,calibration,energies,W,sq,efficiency} from './physics.js'
 export const f=(v,k=2)=>Number.isFinite(v)?Number(v.toFixed(k)).toLocaleString('en-US',{maximumFractionDigits:k,useGrouping:false}):'—'
 const seq=(label,points,type='line')=>({label,points,type})
 const graph=(title,x,y,...series)=>({title,x,y,series})
@@ -12,13 +12,16 @@ function pair(rows,key,gate){
  let a=rows.filter(q=>q[key]==='gross').map(q=>q.at(-1)),b=rows.filter(q=>q[key]==='background').map(q=>q.at(-1))
  return [avg(a),avg(b),(avg(a)-avg(b))/gate,Math.sqrt(avg(a)/a.length+avg(b)/b.length)/gate]
 }
-export const probes=['Detector','Preamp','Unipolar','Bipolar','Logic']
+export const probes=['Detector','Preamp','Unipolar','Bipolar','Logic','Attenuated PRE']
 export function scope(p){
  let s=signal(p),j=probes.indexOf(p.probe),k=probes.indexOf(p.compare),delay=0,found=false
- for(let n=0;n<2000;n++){let t=n*.005*p.shape;if(s.pulse(t)[j]>0&&s.pulse(t)[j]>=p.trigger){delay=t;found=true;break}}
- let value=(t,i)=>s.pulse(t+delay)[i],data=steps(1001,h=>{let t=(h/100-1)*p.time;return [t,value(t,j),value(t,k)]})
+ const muted=id=>p.unplugged?.some(x=>x===id||x==='feed1'||x==='feed0'||x==='hvlead'||x==='feed2')
+ const ch1=muted('ch1'),ch2=muted('ch2')
+ for(let n=0;n<2000&&!ch1;n++){let t=n*.005*p.shape;if(s.pulse(t)[j]>0&&s.pulse(t)[j]>=p.trigger){delay=t;found=true;break}}
+ const channel=(t,i)=>s.pulse(p.train==='Periodic'&&t>=p.period?t%p.period:t)[i]
+ let value=(t,i)=>ch1?0:channel(t+delay,i),data=steps(1001,h=>{let t=(h/100-1)*p.time;return [t,value(t,j),ch2?0:channel(t+delay,k)]})
  const title=name=>name==='Detector'&&p.train==='Periodic'?'Pulser':name
- let g=graph('Oscilloscope',found?'Time from trigger (µs)':'Free run (µs)','Voltage (V)',seq(title(p.probe),data.map(a=>a.slice(0,2))),seq(title(p.compare),data.map(([x,,y])=>[x,y])))
+ let g=graph('Oscilloscope',found?'Time from trigger (µs)':'Free run (µs)','Voltage (V)',seq(ch1?'CH1 open':title(p.probe),data.map(a=>a.slice(0,2))),seq(ch2?'CH2 open':title(p.compare),data.map(([x,,y])=>[x,y])))
  g.range=[-3*p.scale,3*p.scale];g.cursors=[p.ca,p.cb];g.xrange=[-p.time,9*p.time]
  if(j===2||k===2)for(let [a,b] of [['LLD',p.lower],['ULD',p.upper]])g.series.push(seq(a,[[-p.time,b],[9*p.time,b]],'dash'))
  return {g,found,delay,dv:value(p.cb,j)-value(p.ca,j),va:value(p.ca,j),vb:value(p.cb,j),...s}
@@ -47,6 +50,14 @@ export function analyze(i,p,records,origin){
  add('Illustrative peak width','Bias (kV)','FWHM / E (%)',seq('Model',q.map(([v])=>[v,100*voltage(v,p.threshold,p.amp).relative])))
  tab('Voltage scan','kV|Mean gross N|Mean BG N|Net cps|u (cps)',q);tab('Gates','kV|Mode|Counts',r)
  let a=ok.find(x=>x[0]===p.kv)||ok[0]
+ const scans=group(r,0).map(([v,rows])=>[v,rows.filter(x=>x[1]==='gross'),rows.filter(x=>x[1]==='background')])
+ const repeats=Math.min(...scans.map(([,a,b])=>Math.min(a.length,b.length)))
+ if(scans.length>=3&&repeats>=2&&isFinite(repeats)){
+ const points=Array.from({length:repeats},(_,j)=>operating(scans.map(([v,a,b])=>[v,...pair([a[j],b[j]],1,T)])))
+ const valid=points.filter(Number.isFinite)
+ tab('Repeated candidates','Pass|Bias (kV)',points.map((v,j)=>[j+1,v??'Unresolved']))
+ L.push(['Resolved scans',valid.length+' / '+repeats],['Candidate SD',valid.length>1?f(sd(valid)*1000,1)+' V':'—'])
+ }
  calc=[a?'At '+a[0]+' kV, ('+f(a[1])+' − '+f(a[2])+') / '+T+' = '+f(a[3])+' cps. Combined standard uncertainty = '+f(a[4])+' cps.':'Pair a source and background gate at the same voltage.',
  'Keep points at ≥90% of the maximum net rate with background below 6% of gross. Both immediate neighbors must agree within two combined standard errors. Use the middle qualifying setting.']
  discussion='The 09101-00 reference range is 600–1100 V. This simulated scan gives a candidate of '+(op?f(op)+' kV':'unresolved')+'. This heuristic tests threshold acceptance and noise. Verify peak width and stability independently. Voltage changes dynode gain, while BLV selects pulse heights. A spike alone cannot establish a stable bias.'
@@ -85,7 +96,7 @@ export function analyze(i,p,records,origin){
  calc=['Preamp '+p.pulse+' mV × '+p.gain+' / 1000 = '+f(p.pulse*p.gain/1000)+' V when connected. Require '+p.lower+' V < peak < '+p.upper+' V.',
  'Cursor A = '+f(s.va,4)+' V. B = '+f(s.vb,4)+' V. B − A = '+f(s.dv,4)+' V.',
  'Mean registered rate = '+f(avg(r.map(q=>q[2]))/T)+' cps. '+(p.train==='Periodic'?'Pulser frequency = 10⁶ / '+p.period+' = '+f(1e6/p.period)+' Hz.':'Random pulses have no fixed period. Counting uncertainty for an accepted Poisson train is approximately √N per gate.')]
- discussion='The trace shows an isolated model pulse. Integration produces a long preamp tail. Shaping creates a unipolar peak or a bipolar zero crossing. The SCA uses the unipolar peak and outputs a standard logic pulse. Width is not period. Model trace resolution is '+f(.01*p.time,4)+' µs per sample.'
+ discussion='The periodic display restarts a pulse each cycle without tail pile-up. Random mode illustrates one pulse. Integration produces a long preamp tail. Shaping creates a unipolar peak or a bipolar zero crossing. The SCA uses the unipolar peak and outputs a standard logic pulse. Width is not period. Model trace resolution is '+f(.01*p.time,4)+' µs per sample.'
  if(!p.power||p.wires.includes(false))alert='Open signal path. Check NIM power and the patch panel.'
  else if(p.lower>=p.upper)alert='Invalid discriminator window. Set LLD below ULD.'
  else if(s.saturated)alert='The shaper clips at the simulated 5 V rail. Reduce gain or input amplitude.'
@@ -109,15 +120,15 @@ export function analyze(i,p,records,origin){
  else if(!isFinite(d.u)||d.u*2>=d.tau)alert='Dead time is poorly constrained. Collect additional repeats.'
  }else{
  let q=group(r,0).map(([d,g])=>[d,estimate(p,d,...['gross','background'].map(m=>g.filter(q=>q[1]===m).map(q=>q[2])))]),a=q.find(([d])=>d===p.distance)?.[1]||efficiency(p)
- L=[['Activity',f(a.activity,1)+' Bq'],['Geometric',f(a.g*100,3)+'%'],['Absolute',a.valid?f(a.abs*100,4)+'%':'—'],['Intrinsic',a.valid?f(a.intr*100)+'%':'—']]
+ L=[['Activity',f(a.activity,1)+' Bq'],['Geometric',f(a.g*100,3)+'%'],['Absolute',a.valid?f(a.abs*100,4)+'%':'—'],[(p.atten||p.transmission<100)?'Effective intrinsic':'Intrinsic',a.valid?f(a.intr*100)+'%':'—']]
  add('Absolute efficiency','Distance (cm)','Efficiency (%)',seq('β model',steps(146,k=>[.5+k/10,efficiency(p,.5+k/10).g*transport(p,.5+k/10,true)])),seq('γ model',steps(146,k=>[.5+k/10,efficiency(p,.5+k/10).g*transport(p,.5+k/10,false)])),seq('Estimate',q.filter(([,z])=>z.valid).map(([d,z])=>[d,z.abs*100,z.ua*100]),'dot'))
- add('Efficiency components','Distance (cm)','Efficiency (%)',...['Geometric','Absolute','Intrinsic'].map((label,j)=>seq(label,steps(146,k=>{let d=.5+k/10,e=efficiency(p,d);return [d,100*[e.g,e.g*e.intrinsic,e.intrinsic][j]]}))))
+ add('Efficiency components','Distance (cm)','Efficiency (%)',...['Geometric','Absolute',(p.atten||p.transmission<100)?'Effective intrinsic':'Intrinsic'].map((label,j)=>seq(label,steps(146,k=>{let d=.5+k/10,e=efficiency(p,d);return [d,100*[e.g,e.g*e.intrinsic,e.intrinsic][j]]}))))
  add('Window geometry','Distance (cm)','Fraction (%)',...['Circular window','Far field'].map((s,j)=>seq(s,steps(146,k=>{let d=.5+k/10;return [d,100*efficiency(p,d)[j?'small':'g']]}))))
  tab('Efficiency','cm|Gross cps|BG cps|Net cps|u cps|G %|Abs %|Int %|u int %|u abs %',q.map(([d,z])=>[d,z.a,z.b,z.net,z.unc,z.g*100,...(z.valid?[z.abs*100,z.intr*100,z.ui*100,z.ua*100]:[])]))
  tab('Gates','cm|Mode|Counts',r)
  calc=['A = '+p.activity+' × 2^(−'+p.age+' / '+a.half+') = '+f(a.activity)+' Bq. Emitted = '+f(a.yieldPer,4)+' × A = '+f(a.emitted)+' quanta/s.',
  'Disc fraction G = '+f(a.g,6)+' ± '+f(a.ug,6)+'. Far field ≈ '+f(a.small,6)+'. Incident = '+f(a.incident)+' s⁻¹. F(m) = m/(1−mτ). F('+f(a.a,3)+') − F('+f(a.b,3)+') = '+f(a.net,4)+' ± '+f(a.unc,4)+' cps.',
- a.valid?'Absolute = net/emitted = '+f(a.abs*100,4)+' ± '+f(a.ua*100,4)+'%. Intrinsic = net/incident = '+f(a.intr*100)+' ± '+f(a.ui*100)+'%.':'Require a positive net rate exceeding two standard errors and an intrinsic estimate ≤ 1.']
+ a.valid?'Absolute = net/emitted = '+f(a.abs*100,4)+' ± '+f(a.ua*100,4)+'%. '+((p.atten||p.transmission<100)?'Effective intrinsic includes transmission losses. ':'')+'Intrinsic = net/incident = '+f(a.intr*100)+' ± '+f(a.ui*100)+'%.':'Require a positive net rate exceeding two standard errors and an intrinsic estimate ≤ 1.']
  discussion='Full yield assumes Sr-90/Y-90 equilibrium or Na-22 nuclear and annihilation photons. Single yield is the manual simplification. Off-axis acceptance uses the solid angle of the window. Beta losses use effective exponential attenuation and a window factor. Age strongly affects sodium statistics. Errors include independent count noise and the specified activity uncertainty.'
  if(!a.valid)alert='Efficiency unresolved at this setting. Check paired counts, exposure, activity and saturation.'
  }
