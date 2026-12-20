@@ -68,6 +68,9 @@ export function instruments(api,i,p){
    for(let j=-13;j<=13;j++){a.beginPath();a.moveTo(j*37,-h/2);a.lineTo(j*37,h/2);a.moveTo(-w/2,j*37);a.lineTo(w/2,j*37);a.stroke()}
    a.lineWidth=2;a.strokeStyle='#789bad'
    for(let d of [1,2,3,5,10,15]){a.beginPath();a.arc(0,0,visual(d)*w/5.47,2.007,4.276);a.stroke()}
+   a.fillStyle='#345976';a.font='bold 20px Arial';a.textAlign='center'
+   for(let d of [1,2,3,5,10,15])a.fillText(d,-visual(d)*w/5.47*.71,visual(d)*w/5.47*.71)
+   a.textAlign='left';a.fillText('cm',-461,409)
    a.fillStyle='#275778';a.font='bold 29px Arial';a.fillText('GM   /   COUNTING BOARD',-475,-398)
    a.fillStyle='#068b9b';a.fillRect(-493,-2,965,4)
   })
@@ -77,13 +80,15 @@ export function instruments(api,i,p){
    cyl(t,x,0,0,.237,.184,blue,'x')
   }
   tube(t)
-  cable(objects,[[-.12,2.74,0],[.27,2.68,.13],[.39,.73,.15],[1.61,.08,.82],[2.64,.43,1.03]],.041,black)
+  cable(objects,[[-.12,2.74,0],[.27,2.68,.13],[.39,.73,.15],[1.61,.08,.82],[2.218,.181,2.05],[2.923,.294,1.884]],.041,black)
   label('GM tube B',-1.03,3.04,.03)
   tablet(2.92,2.66,-.44,1.07)
   let c=group(objects,2.86,0,1.05,'Count logger')
   housing(c,3.61,1.03,1.11);meter(c,-.74,.635,.656,1.52,.52,({n})=>n??'—')
   key(c,.583,.646,.674,.738,.38,'GATE','START',blue);key(c,1.3,.646,.674,.55,.38,'100','AUTO',cyan)
-  text(c,-.77,.235,.65,1.65,.12,'GEIGER–MÜLLER')
+  text(c,-.77,.232,.696,1.68,.111,'GEIGER–MÜLLER',chalk)
+  port(c,.063,.294,.642,navy,'signal')
+  meter(c,.838,.259,.672,1.02,.19,({q})=>q.gate+' s')
  }
  function tube(g){
   cyl(g,1,0,0,.195,2,steel,'x')
@@ -92,32 +97,28 @@ export function instruments(api,i,p){
   cyl(g,2.083,0,0,.152,.18,navy,'x')
   for(let j=0;j<6;j++)cyl(g,2.18+j*.036,0,0,.117-j*.01,.032,black,'x')
  }
- function twin(){
-  const b=group(objects,-2.33,0,0,'Geometry')
-  shadow(b,0,0,7.2,3.5)
-  box(b,0,.14,0,5.59,.27,2.28,navy,.095)
-  box(b,0,.292,0,5.46,.055,2.2,steel)
-  for(let x of [-2.51,2.51]){
-   cyl(b,x,2.53,-.77,.094,4.52,steel)
-   for(let y of [.46,4.15])cyl(b,x,y,-.77,.173,.303,blue)
-  }
-  box(b,0,4.15,-.77,5.17,.23,.236,steel,.04)
-  box(b,0,4.15,-.39,.36,.27,.8,navy)
-  const g=group(objects,-2.33,3.13,0,'GM tube B');g.rotation.z=Math.PI/2
-  tube(g);cyl(g,1.02,0,0,.319,.344,blue,'x')
-  cable(objects,[[-2.33,5.48,0],[-2.18,5.81,0],[-.04,5.24,-.36],[.44,2.01,-1.21],[1.11,.18,-1.73],[2.48,.6,-1.12]],.042,black)
-  label('GM tube B',-2.33,3.55,0)
-  for(let side of [-1,1]){
-   let t=group(objects,0,0,0,'sr:'+(side<0?1:2))
-   arms.push({tray:t,side})
-   t.cap=group(t)
-   box(t.cap,0,-.237,0,.743,.15,.77,side<0?cyan:blue,.046)
-   cyl(t.cap,0,-.158,0,.288,.02,black)
-   text(t.cap,0,-.222,.396,.48,.122,side<0?'Sr 1':'Sr 2',chalk)
-   cyl(t,0,-.307,0,.112,.311,steel,'z')
-   t.rod=cyl(t,0,0,0,.074,1,steel)
-   t.shoe=box(t,0,0,0,.58,.184,.61,black,.037)
-  }
+ function polar(){
+  const plate=group(objects,-2.348,.085,0,'Geometry')
+  shadow(objects,-2.36,0,7.8,6.9,.44)
+  if(i===1)box(plate,0,0,0,5.58,.15,5.53,black,.063)
+  else cyl(plate,0,0,0,3.18,.15,navy)
+  panel(plate,0,.079,0,6.33,6.33,(a,w,h)=>{
+   a.translate(w/2,h/2);a.strokeStyle=i===1?'#95acbc':'#acc4d4';a.fillStyle=chalk
+   a.lineWidth=2;a.textAlign='center';a.font='bold 23px Arial'
+   for(let d of [1,2,3,5,10,15]){
+    a.beginPath();a.arc(0,0,(visual(d)+.254)*w/6.33,0,2*Math.PI);a.stroke()
+   }
+   a.fillStyle='#e1f5ff'
+   for(const d of [2,4,7,10,15])a.fillText(d+'',-(visual(d)+.254)*w/6.33,29)
+   for(let j=0;j<360;j+=2){
+    let t=j*Math.PI/180,r=j%10?449:88
+    let x=-Math.cos(t),y=Math.sin(t)
+    a.beginPath();a.moveTo(x*r,y*r);a.lineTo(471*x,471*y);a.stroke()
+    if(j%10===0&&Math.abs(y)<.98)a.fillText(Math.min(j,360-j)+'°',493*x,493*y+8)
+   }
+   a.fillStyle='#45ccea';a.fillRect(-468,-3,936,6)
+  },true)
+  if(i===5)cyl(plate,0,.118,0,.23,.095,steel)
  }
  function upright(){
   const g=group(objects,-2.33,0,0,'Distance rail')
@@ -185,36 +186,56 @@ export function instruments(api,i,p){
    return
   }
   if(i===5){
-   const color=side<0?cyan:blue
-   
-   cyl(g,0,-.082,0,.285,.164,color);cyl(g,0,.002,0,.185,.028,orange)
-   cyl(g,0,.019,0,.094,.021,steel)
-   text(g,0,-.077,.294,.34,.129,side<0?'A':'B',chalk)
+   const col=side<0?cyan:blue
+   const dock=group(objects,-2.348,.215,0,'sr:'+(side<0?1:2))
+   const arm=group(dock)
+   box(arm,-.5,0,0,1,.072,.139,col,.017)
+   const shoe=group(dock)
+   cyl(shoe,0,.063,0,.321,.122,steel)
+   cyl(shoe,0,.176,0,.224,.111,col)
+   cyl(shoe,0,.595,0,.073,.86,steel)
+   cyl(shoe,0,.759,0,.115,.174,black)
+   box(shoe,0,1.019,0,.177,.181,.265,steel,.021)
+   cyl(shoe,0,1.217,0,.303,.16,navy,'x')
+   cyl(shoe,.089,1.217,0,.244,.026,black,'x')
+   text(shoe,0,.213,.248,.382,.143,side<0?'A':'B',ink)
+   arms.push({dock,arm,shoe,side})
+   if(!g)return
+   cyl(g,.16,1.432,0,.249,.122,col,'x')
+   cyl(g,.231,1.432,0,.201,.039,orange,'x')
+   cyl(g,.254,1.432,0,.091,.012,steel,'x')
    return
   }
-  const isotope=i===1?'β sample':i===5?'Sr-90':p.iso,color=isoColor(isotope)
+  const isotope=p.iso,color=isoColor(isotope)
   shadow(g,0,0,1.22,1.37)
-  if(i===5){
-   let arm=group(objects,-2.348,.218,0,name)
-   box(arm,-.53,0,0,1,.085,.18,side<0?cyan:blue,.022)
-   arms.push({arm,side});g.scale.z=.75
+  box(g,0,i===6?.337:i===3?.422:.126,0,.57,.236,.83,i===6?blue:navy,.053)
+  if(i===3){
+   cyl(g,0,.651,0,.139,.239,steel)
+   cyl(g,0,.686,.162,.063,.189,black,'z')
+   cyl(g,-.266,1.432,0,.073,.36,steel,'x')
+   for(let k=0;k<6;k++)cyl(g,-.355-k*.022,1.432,0,.122,.022,k%2?steel:0x53575c,'x')
+   for(let z of [-.32,.32])cyl(g,0,.556,z,.049,.046,steel)
   }
-  if(i===1||i===5)cyl(g,0,.266,0,.36,.193,steel)
-  else box(g,0,i===6?.337:i===3?.422:.126,0,.57,.236,.83,i===6?blue:navy,.053)
   cyl(g,0,.794,0,.066,1.075,steel);cyl(g,0,.5,0,.119,.26,black)
   if(!gm){
    cyl(g,0,1.432,0,.43,.25,navy,'x');cyl(g,.132,1.432,0,.374,.105,steel,'x')
   }else box(g,0,1.43,0,.143,.78,.82,steel,.044)
   cyl(g,.165,1.432,0,.31,.138,color,'x');cyl(g,.237,1.432,0,.196,.022,0xf3c04c,'x')
   cyl(g,.254,1.432,0,.087,.017,black,'x')
-  box(g,-.05,1.418,.399,.5,.371,.081,color,.023)
-  text(g,-.05,1.43,.444,.445,.148,i===5?'Sr '+(side<0?1:2):isotope,color===orange?ink:chalk)
+  if(i===3){
+   cyl(g,0,1.432,.4,.097,.104,steel,'z')
+   cyl(g,0,1.432,.464,.062,.038,black,'z')
+   box(g,0,1.432,.485,.082,.016,.013,steel).rotation.z=.52
+  }else{
+   box(g,-.05,1.418,.399,.5,.371,.081,color,.023)
+   text(g,-.05,1.43,.444,.445,.148,isotope,color===orange?ink:chalk)
+  }
   if(i===6)text(g,0,.335,.42,.46,.114,isotope,chalk)
  }
  function tray(){
   const options=i===3?['Co-60','Na-22']:i===6?['Sr-90','Na-22']:i===5?['Sr 1','Sr 2']:null
   if(!options)return
-  const g=group(objects,i===5?1.45:i===3?-.612:.986,0,i===5?1.82:i===3?1.56:1.92)
+  const g=group(objects,i===5?1.68:i===3?-.612:.986,0,i===5?2.08:i===3?1.56:1.92)
   shadow(g,0,.12,3,1.69);box(g,0,.17,0,2.06,.318,.91,navy,.055)
   for(let j=0;j<2;j++){
    const title=options[j],a=j-.5,selected=i===5?p.position==='Both'||p.position===title:p.iso===title&&p.source==='Source on'
@@ -285,7 +306,8 @@ export function instruments(api,i,p){
    cyl(g,-.205,1.432,0,.213,2,steel,'x')
    for(let a of [-1.194,-1.11,.456])cyl(g,a,1.432,0,.222,.043,black,'x')
    if(i===6&&p.radius>.675)cyl(g,-1.203,1.432,0,.019+.187*p.radius/.675,.05,steel,'x')
-   cyl(g,-1.231,1.432,0,i===6?.187*p.radius/.675:.188,.015,black,'x')
+   cyl(g,-1.218,1.432,0,i===6?.187*p.radius/.675:.187,.013,0xb59961,'x')
+   for(let dx of [-1.196,-1.164])cyl(g,dx,1.432,0,.229,.014,steel,'x')
    if(i===1){
     box(g,.937,1.432,0,1.266,.76,.747,blue,.094)
     box(g,.939,1.432,.37,1.148,.654,.067,0xcbd7e6,.044)
@@ -334,10 +356,10 @@ export function instruments(api,i,p){
   const g=group(objects,1.644,0,-.18,'HV supply')
   housing(g,2.61,1.87,1.95)
   text(g,0,1.756,1.039,1.92,.126,'HIGH VOLTAGE     DC')
-  box(g,-.261,1.297,1.057,1.38,.584,.116,black,.042)
-  let volts=screen(g,-.261,1.297,1.124,1.291,.517,'900')
+  box(g,-.261,1.297,1.057,1.61,.668,.116,black,.042)
+  let volts=screen(g,-.261,1.297,1.124,1.523,.595,'900')
   live.push(({q})=>volts(String(Math.round(q.kv*1000))))
-  text(g,.666,1.305,1.041,.26,.28,'V')
+  text(g,.754,1.305,1.041,.26,.28,'V')
   key(g,-.714,.681,1.085,.391,.332,'−','step:kv:-1',orange,ink)
   key(g,-.198,.681,1.085,.391,.332,'+','step:kv:1',orange,ink)
   text(g,-.474,.423,1.039,.691,.088,'10 V / STEP')
@@ -352,6 +374,7 @@ export function instruments(api,i,p){
   key(s,-.373,1.142,1.082,.542,.289,'GATE','START')
   key(s,-.373,.69,1.082,.542,.27,p.source==='Source on'?'GROSS':'BKG','expose',cyan)
   port(s,.376,.523,1.072,navy,'signal')
+  meter(s,-.373,.34,1.06,.744,.191,({q})=>q.gate+' s')
   cable(objects,[[1.8,2.253,1.043],[2.87,1.935,1.332],[2.924,.425,1.749],[3.519,.199,1.97],[4.268,.29,1.657],[4.378,.523,1.065]],.04,navy)
   let amp=group(objects,1.644,2.002,-.18,'tune:amp')
   housing(amp,2.61,1.012,1.95)
@@ -384,18 +407,30 @@ export function instruments(api,i,p){
   const names=electronics?[p.train==='Periodic'?'POWER':'HV','PRE','AMP','SCA','COUNT']:['HV SUPPLY','PREAMP','SHAPING AMP','SCA','SCALER'],colors=[red,blue,cyan,0x6a42ad,blue]
   for(let j=0;j<5;j++){
    let b=group(g,(j-2)*pitch,0,0,electronics?'patch':'NIM rack')
-   box(b,0,1.53,.811,pitch-.024,2.577,.102,white,.016)
-   box(b,0,2.538,.867,pitch-.034,.292,.03,colors[j])
-   text(b,0,2.539,.89,pitch-.082,electronics?.137:.161,names[j],chalk)
+   if(!electronics)box(b,0,1.53,.816,pitch-.009,2.607,.088,steel,.031)
+   box(b,0,1.53,.811,pitch-.049,2.577,.109,electronics?white:0xe3e4e4,.025)
+   if(electronics){
+    box(b,0,2.538,.867,pitch-.034,.292,.03,colors[j])
+    text(b,0,2.539,.89,pitch-.082,.137,names[j],chalk)
+   }else{
+    text(b,0,2.584,.88,pitch-.18,.147,['High voltage','Preamplifier','Shaping amp','SCA','Scaler'][j],ink)
+    box(b,0,2.409,.875,pitch-.175,.025,.012,colors[j])
+   }
    for(let y of [.341,2.737])for(let sign of [-1,1]){
     let x=sign*(pitch*.5-.112)
     cyl(b,x,y,.878,.043,.028,steel,'z')
     box(b,x,y,.897,.057,.011,.006,navy).rotation.z=sign*.64
    }
-   const field=(y,get)=>meter(b,0,y,.891,pitch-.107,.238,get)
+   const field=(y,get)=>meter(b,0,y,.891,pitch-(electronics?.107:.231),electronics?.238:.314,get)
    if(!j){
     field(2.112,({q})=>electronics?(q.power?'ON':'OFF'):Math.round(q.kv*1000)+' V')
-    key(b,0,1.597,.917,pitch-.225,.263,electronics?'PWR':'BIAS ±',electronics?'power':'tune:kv',p.power?cyan:navy)
+    if(electronics)key(b,0,1.597,.917,pitch-.225,.263,'PWR','power',p.power?cyan:navy)
+    else{
+     const bias=group(b,.223,1.549,.918,'tune:kv')
+     knob(bias,0,0,0,.144)
+     bias.rotation.z=2.25-4.5*(p.kv-.6)/.5
+     cyl(b,-.362,1.552,.907,.075,.081,0x00b764,'z')
+    }
     text(b,0,1.204,.877,pitch-.104,.101,electronics?(p.train==='Periodic'?'NIM':'BIAS'):'DC   /   kV')
     port(b,0,.68,.891,red,electronics?'power':'NIM rack')
    }
@@ -432,13 +467,20 @@ export function instruments(api,i,p){
     jack(input,j-1);text(b,input,.794,.873,.162,.074,'IN')
     if(j<4){
      jack(output,j);text(b,output,.794,.873,.198,.074,'OUT')
-     if(!electronics||p.wires[j])cable(group(b,0,0,0,electronics?'wire:'+j:''),[[output,.611,1.023],[output,.395,1.29],[pitch*.51,.286,1.381],[pitch+input,.39,1.31],[pitch+input,.611,1.023]],.031,j%2?blue:orange)
+     if(!electronics||p.wires[j]){
+      const lead=group(b,0,0,0,electronics?'wire:'+j:'')
+      for(const x of [output,pitch+input]){
+       cyl(lead,x,.611,1.094,.074,.146,steel,'z')
+       cyl(lead,x,.611,1.183,.057,.068,black,'z')
+      }
+      cable(lead,[[output,.611,1.193],[output,.395,1.393],[pitch*.51,.235,1.481],[pitch+input,.39,1.41],[pitch+input,.611,1.193]],.032,electronics?(j%2?blue:orange):black)
+     }
     }
    }
   }
   const end=g.position.x-pitch*1.245,z=g.position.z+1.025
   if(electronics&&p.train==='Periodic'){
-   if(p.wires[0])cable(objects,[[-2.79,.734,.833],[-2.42,.88,1.49],[end,.72,1.353],[end,.611+g.position.y,z]],.044,blue)
+   if(p.wires[0])cable(objects,[[-2.79,.734,.848],[-2.79,.807,1.064],[end,1.066,1.177],[end,.611+g.position.y,z]],.044,blue)
   }else{
   if(!electronics||p.wires[0])cable(objects,[[.27,1.43,.17],[.375,1,.62],[.431,.299,1.221],[end,.268,z+.44],[end,.611+g.position.y,z]],.036,navy)
   cable(objects,[[.27,1.43,-.17],[.328,1.12,.19],[.269,.473,.996],[g.position.x-2*pitch,.48,z+.323],[g.position.x-2*pitch,.68+g.position.y,z+.04]],.04,red)
@@ -452,11 +494,16 @@ export function instruments(api,i,p){
   text(g,0,1.162,.984,1.71,.11,'ANALYZER')
   for(let j=-1;j<=1;j++){
    port(g,j*.598,.762,1.015,j?navy:blue,j===0?'AUTO':'MCA')
-   text(g,j*.598,.445,.986,.49,.096,['IN','START','OUT'][j+1])
+   text(g,j*.598,.445,.986,.49,.096,['PULSE','START','DATA'][j+1])
   }
   cable(objects,[[.27,1.43,.17],[.381,1,.81],[.53,.329,1.261],[.914,.441,1.319],[.932,.762,.844]],.045,navy)
   cable(objects,[[2.128,.762,.844],[2.192,.327,1.341],[3.232,.098,1.551],[3.77,.128,.59],[3.88,.599,-.54]],.039,blue)
-  label('MCA',1.44,1.78,0)
+  const hv=group(objects,1.53,1.624,-.343,'tune:kv')
+  box(hv,0,.386,0,2.21,.749,1.54,white,.049)
+  meter(hv,-.19,.367,.789,1.42,.391,({q})=>Math.round(q.kv*1000)+' V')
+  port(hv,.837,.371,.806,red,'tune:kv')
+  cable(objects,[[.27,1.43,-.17],[.222,1.99,.299],[1.197,2.44,.994],[2.31,2.28,.988],[2.367,1.995,.65]],.039,red)
+  label('MCA',1.44,2.43,0)
   tablet(3.97,1.277,-.16,.616)
  }
  function oscilloscope(){
@@ -480,8 +527,8 @@ export function instruments(api,i,p){
     a.stroke()
    }
    a.restore()
-   write(a,q.probe,15,26,29,'#ffda42',226)
-   write(a,q.compare,276,26,29,'#37effb',195)
+   write(a,s.g.series[0].label,15,26,29,'#ffda42',226)
+   write(a,s.g.series[1].label,276,26,29,'#37effb',195)
    write(a,s.found?'TRIG':'FREE',585,26,26,chalk,110,'right')
    write(a,q.scale+' V/div',14,H-25,27);write(a,q.time+' μs/div',578,H-25,27,chalk,236,'right')
   })
@@ -489,11 +536,19 @@ export function instruments(api,i,p){
   key(g,1.583,2.158,.761,.432,.227,'CH 2','compare',cyan)
   dial(g,1.079,1.71,.758,.146,'V/DIV','scale')
   dial(g,1.586,1.71,.758,.146,'μs/DIV','time')
-  key(g,1.339,1.134,.766,.856,.213,'TRIGGER','signal',blue)
+  key(g,1.339,1.134,.766,.856,.213,'TRIGGER','tune:trigger',blue)
   for(let j of [0,1]){
    let x=1.052+j*.52
    port(g,x,.665,.758,j?cyan:orange,j?'compare':'probe')
-   cable(scopeUnit,[[x+3.343,.665,1.183],[x+3.343,.369,1.581],[3.873,.099,1.864+j*.239],[1.169,.089,1.877+j*.21],[.734-j*.28,.118,.343],p.train==='Periodic'?[-1.356+j*.804,.475,.833]:[-.23+j*.62,.851,-1.075]],.036,j?cyan:0xe99a12)
+   const monitor=group(scopeUnit,1.217,0,1.541,'patch')
+   if(j===0){
+    box(monitor,0,.231,0,1.612,.443,.639,navy,.04)
+    text(monitor,0,.457,0,1.387,.168,'MONITOR BUS',chalk,true)
+   }
+   const px=j?.388:-.388
+   port(monitor,px,.179,.327,j?cyan:orange,j?'compare':'probe').scale.setScalar(.63)
+   text(monitor,px,.361,.334,.671,.107,[p.probe,p.compare][j]==='Detector'&&p.train==='Periodic'?'Pulser':[p.probe,p.compare][j],chalk)
+   cable(scopeUnit,[[x+3.343,.665,1.183],[x+3.343,.369,1.581],[3.873,.13,2.163+j*.26],[2.3,.101,2.42+j*.281],[1.217+px,.18,2.24],[1.217+px,.179,1.986]],.036,j?cyan:0xe99a12)
   }
   label(g.name,3.44,2.546,.41)
  }
@@ -527,11 +582,16 @@ export function instruments(api,i,p){
   }
   key(g,-.796,-.804,.419,1.955,.224,i===5?'VIEW  EVENTS':'SCAN  DISTANCE',i===5?'signal':'distanceScan',cyan)
   label('GM counter',base.position.x,1.947,-.304)
-  if(i!==5&&p.mount!=='Upright')cable(objects,[[.282,1.432,0],[.611,1.205,-.26],[.656,.483,-.879],[.901,.179,-1.692],[2.292,.136,-1.822],[2.486,.589,-1.131]],.048,black)
+  if(i===5||p.mount!=='Upright')cable(objects,[[.282,1.432,0],[.611,1.205,-.26],[.656,.483,-.879],[.901,.179,-1.692],[2.292,.136,-1.822],[2.486,.589,-1.131]],.048,black)
  }
  function init(){
   if(i===1){board();return}
-  if(i===5){twin();counter();tray();return}
+  if(i===5){
+   polar()
+   for(const side of [-1,1])if(!['Both',side<0?'Sr 1':'Sr 2'].includes(p.position)){
+    carrier(null,'',side)
+   }
+  }
   if(i===6&&p.mount==='Upright'){upright();counter();tray();return}
   if(i===6)rail()
   if(i!==4||p.train!=='Periodic')detector()
@@ -558,7 +618,8 @@ export function instruments(api,i,p){
      a.fillStyle='#ffb447';a.fillRect(17+q.blv*169,49,3,210)
      write(a,'0',16,276,18);write(a,'3.30 V',516,276,18)
     })
-    cable(objects,[[2.023,.698,.921],[3.116,.17,.562],[4.69,.116,-.92],[5.032,.333,-2.087]],.03,black)
+    port(objects,4.83,.834,-1.926,navy,'signal').scale.setScalar(.78)
+    cable(objects,[[1.842,.665,.951],[3.116,.17,.562],[4.69,.116,-.92],[4.83,.493,-1.439],[4.83,.834,-1.804]],.03,black)
    }
   }
   if(i===4){
@@ -566,13 +627,14 @@ export function instruments(api,i,p){
    if(p.train==='Periodic'){
     const t=group(objects,-1.94,0,-.37,'train')
     housing(t,5.87,1.02,1.86)
-    text(t,-1.97,.867,1.01,1.447,.145,'TEST PULSER')
-    key(t,-2.29,.47,1.03,.714,.31,'ON','train',cyan)
-    key(t,-1.486,.47,1.03,.766,.31,p.period+' µs','tune:period')
+    text(t,-2.024,.867,1.01,1.339,.145,'TEST PULSER')
+    key(t,-2.29,.47,1.03,.714,.31,p.power?'ON':'OFF','power',p.power?cyan:navy)
+    key(t,-1.566,.47,1.03,.666,.31,p.period+' µs','tune:period')
     port(t,-.85,.734,1.03,blue,'wire:0')
+    text(t,-.85,.344,1.029,.47,.112,'OUT')
     for(let j=0;j<4;j++){
      let x=-.22+j*.804
-     port(t,x,.475,1.021,p.wires[j]?blue:red,'wire:'+j)
+     key(t,x,.475,1.021,.54,.231,p.wires[j]?'LINK':'OPEN','wire:'+j,p.wires[j]?blue:red)
      text(t,x,.859,1.02,.62,.114,['INPUT','SHAPE','WINDOW','COUNT'][j])
      cyl(t,x+.225,.478,1.041,.05,.06,p.wires[j]?cyan:red,'z')
     }
@@ -588,11 +650,11 @@ export function instruments(api,i,p){
   tray()
  }
  function place(q){
-  for(let {arm,side,rail,tray,guide} of arms){
+  for(let {arm,side,rail,dock,shoe,guide} of arms){
    if(guide){guide.rotation.z=q.angle*Math.PI/180;continue}
-   if(tray){
-    const [x,y,z]=position(i,q,side),length=y-.686
-    tray.cap.rotation.z=side*q.angle*Math.PI/180;tray.position.set(x,y,z);tray.rod.scale.y=length;tray.rod.position.y=-.31-length/2;tray.shoe.position.y=.414-y
+   if(dock){
+    dock.rotation.y=side*q.angle*Math.PI/180
+    arm.scale.x=visual(q.distance)+.254;shoe.position.x=-arm.scale.x
     continue
    }
    arm.rotation.y=side*q.angle*Math.PI/180

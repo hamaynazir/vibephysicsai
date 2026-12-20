@@ -21,7 +21,7 @@ for(let i=1;i<=6;i++){
    }
    if(i===5){
     const a=position(i,p,-1),b=position(i,p,1)
-    assert.ok(b[0]-a[0]>.75&&a[1]>.56)
+    assert.ok(b[2]-a[2]>.75&&a[1]===1.432)
     assert.deepEqual(a,position(i,{...p,position:'Sr 1'},-1))
     assert.deepEqual(b,position(i,{...p,position:'Sr 2'},1))
    }
@@ -69,7 +69,7 @@ test('Efficiency keeps the same rates in upright and rail configurations',()=>{
   const {source,normal}=geometryState(6,q)
   near(source[1],-distance*Math.cos(angle*Math.PI/180))
   near(normal[1],-1)
-  const back=dragGeometry(5,position(6,q))
+  const back=dragGeometry(7,position(6,q))
   near(back.angle,angle);near(back.distance,distance)
  }
 })

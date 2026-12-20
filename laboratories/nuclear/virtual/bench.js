@@ -155,14 +155,14 @@ export function bench(host,click,onMove){
    let a=side*q.angle*Math.PI/180
    const c=center(fixture(idx,q)),v=position(idx,q,side),[x,y,z]=v
    g.position.set(...v)
-   if([1,5].includes(fixture(idx,q)))g.rotation.z=a
+   if([1,7].includes(fixture(idx,q)))g.rotation.z=a
    else {g.position.y=0;g.rotation.y=a;g.position.x-=.254*Math.cos(a);g.position.z+=.254*Math.sin(a)}
-   pin?.pos.set(x,y+.42,z)
+   pin?.pos.set(x,y+(idx===5&&side<0?.23:.42),z)
    const r=[1,5,6].includes(idx)?.187*q.radius/.675:.43
    points.setXYZ(0,...v)
    for(let j=0;j<48;j++){
     const u=r*Math.cos(j*Math.PI/24),w=r*Math.sin(j*Math.PI/24)
-    points.setXYZ(j+1,c[0]+(fixture(idx,q)===5?u:0),c[1]+(fixture(idx,q)===5?0:u),w)
+    points.setXYZ(j+1,c[0]+(fixture(idx,q)===7?u:0),c[1]+(fixture(idx,q)===7?0:u),w)
    }
    line.geometry.attributes.position.setXYZ(0,...v)
    line.geometry.attributes.position.setXYZ(1,...c)
@@ -177,7 +177,7 @@ export function bench(host,click,onMove){
    if(['Both','Sr 1'].includes(state.position))source(-4,-.69,'Sr 1',-1)
    if(['Both','Sr 2'].includes(state.position))source(-4,.69,'Sr 2',1)
   }else if(state.source==='Source on'&&!(idx===4&&state.train==='Periodic'))source(-4,0,'Source')
-  plane.set([1,5].includes(fixture(idx,state))?vec(0,0,1):vec(0,1,0),[1,5].includes(fixture(idx,state))?0:-1.432);rig.init();rig.focus(focus);reposition(state)
+  plane.set([1,7].includes(fixture(idx,state))?vec(0,0,1):vec(0,1,0),[1,7].includes(fixture(idx,state))?0:-1.432);rig.init();rig.focus(focus);reposition(state)
   if(!reduced&&mounts.length){
    const spark=mesh(objects,new T.SphereGeometry(.066,10,8),new T.MeshBasicMaterial({color:0xffca34}),0,0,0)
    spark.visible=false;spark.raycast=()=>{}
@@ -185,7 +185,7 @@ export function bench(host,click,onMove){
     const fraction=(performance.now()-evt[1])/190
     spark.visible=!!(run&&!focus&&fraction>=0&&fraction<1)
     if(spark.visible){const m=mounts[evt[0]%mounts.length]
-     spark.position.fromBufferAttribute(m.points,0).lerp(vec(...center(fixture(idx,state))),fraction)}
+     spark.material.color.set(evt[2]?0xffca34:0xf55b24);spark.position.fromBufferAttribute(m.points,0).lerp(vec(...center(fixture(idx,state))),fraction)}
    })
   }
  }
@@ -244,11 +244,11 @@ export function bench(host,click,onMove){
   target=a?a.pos.clone():mode==='Bench'&&!overhead?idx===3&&state.mode==='SCA'?vec(.03,1.3,-.42):vec(.14,1.12,.08):vec(0,1.13,0);if(a)target.y=name==="NIM rack"?1.68:name==="Count logger"?1.48:1.24
   eye=target.clone().add((mode==='Bench'?(overhead?vec(0,14,3.75):a?vec(.42,name==='GM counter'?9:2,13):idx===3&&state.mode==='SCA'?vec(.6,5.65,13):vec(idx===4?1.45:2.6,idx===4?4.9:5.3,13)):vec(.55,1.1,14)).normalize().multiplyScalar(a?Math.max(name==='NIM rack'?9.5:8.4,(name==='NIM rack'&&idx===3?16.2:10.6)/aspect):dist))
   if(mode==='Bench'&&!a&&!overhead&&idx){
-   let [x,y,z,dx,dy,dz]=[[],[-.14,2.43,0,1,2.1,15.3],[0,1.45,0,3,5.5,13.3],[0,1.35,-.4,.8,5.9,13.6],[0,1.8,0,1.2,4.2,13.9],[0,2.44,0,2,3.1,15.9],[0,1.04,.08,2.9,8.6,11.8]][fixture(idx,state)]
+   let [x,y,z,dx,dy,dz]=[[],[-.14,2.43,0,1,2.1,15.3],[0,1.45,0,3,5.5,13.3],[0,1.35,-.4,.8,5.9,13.6],[0,1.8,0,1.2,4.2,13.9],[-.2,1.01,0,3.2,9.7,11.5],[0,1.04,.08,2.9,8.6,11.8],[0,2.44,0,2,3.1,15.9]][fixture(idx,state)]
    target=vec(x,y,z);eye=target.clone().add(vec(dx,dy,dz).normalize().multiplyScalar(Math.max(Math.hypot(dx,dy,dz),23.7/aspect)))
   }
-  if(mode==='Bench'&&overhead&&[1,5].includes(fixture(idx,state))){target=vec(-2.33,2.7,0);eye=target.clone().add(vec(0,0,Math.max(13.6,14/aspect)))}
-  if(a&&[1,5].includes(fixture(idx,state))){eye.y+=a.pos.y-target.y;target.y=a.pos.y}
+  if(mode==='Bench'&&overhead&&[1,7].includes(fixture(idx,state))){target=vec(-2.33,2.7,0);eye=target.clone().add(vec(0,0,Math.max(13.6,14/aspect)))}
+  if(a&&[1,7].includes(fixture(idx,state))){eye.y+=a.pos.y-target.y;target.y=a.pos.y}
   if(reduced||!cam.position.z){cam.position.copy(eye);controls.target.copy(target)}
   dirty=true
  }
@@ -283,9 +283,9 @@ export function bench(host,click,onMove){
   if(!drag&&e.pointerType==='mouse'&&!e.buttons){
    const n=hit(e)?.name
    canvas.style.cursor=n?'pointer':'grab'
-   const tuneName={blv:'Baseline',threshold:'Discriminator threshold',upper:'Upper threshold',lower:'Lower threshold',gate:'Gate duration',window:'Window width',pulse:'Preamp peak',shape:'Shaping time',scale:'Voltage scale',time:'Time base',gain:'Gain',period:'Pulse period',res:'Energy resolution'}
+   const tuneName={blv:'Baseline',threshold:'Discriminator threshold',upper:'Upper threshold',lower:'Lower threshold',gate:'Gate duration',window:'Window width',pulse:'Preamp peak',shape:'Shaping time',scale:'Voltage scale',time:'Time base',amp:'Linear gain',trigger:'Trigger level',gain:'Gain',period:'Pulse period',res:'Energy resolution'}
    const [action,key,sign]=(n||'').split(':')
-   const hint=action==='tune'?tuneName[key]:action==='step'?(+sign>0?'Increase ':'Decrease ')+(key==='kv'?'bias':'gate'):action==='wire'?'Connect or disconnect '+['PMT → preamp','Preamp → amplifier','Amplifier → SCA','SCA → counter'][key]:action==='sr'?'Insert or remove Sr '+key:action==='isotope'?'Select '+key:null
+   const hint=action==='tune'?tuneName[key]:action==='step'?(+sign>0?'Increase ':'Decrease ')+(key==='kv'?'bias':'gate'):action==='wire'?'Connect or disconnect '+[state.train==='Periodic'?'Pulser → preamp':'PMT → preamp','Preamp → amplifier','Amplifier → SCA','SCA → counter'][key]:action==='sr'?'Insert or remove Sr '+key:action==='isotope'?'Select '+key:null
    canvas.title=hint||(n?({'expose':'Switch source / background','signal':'Open trace','probe':'Next channel 1 probe','compare':'Next channel 2 probe','patch':'Open patch panel','mode':'Switch analyzer','power':'Toggle NIM power','swap':'Swap isotope'}[n]||n.replaceAll(':',' · ')):'Drag to orbit')
   }
   if(!drag||drag.id!==e.pointerId)return
@@ -321,7 +321,7 @@ export function bench(host,click,onMove){
   floor.visible=mode==='Bench'&&!focus;renderer.render(scene,cam);dirty=false
   const distance=document.getElementById('dimension')
   const m=mounts[0]
-  distance.hidden=mode!=='Bench'||focus!==''||!m||[1,5].includes(fixture(idx,state))||host.clientWidth<600||overhead
+  distance.hidden=mode!=='Bench'||focus!==''||!m||[1,7].includes(fixture(idx,state))||host.clientWidth<600||overhead
   if(!distance.hidden){
    const project=x=>(x+1)*host.clientWidth/2
    const a=vec(m.points.getX(0),1.85,m.points.getZ(0)).project(cam),b=vec(-2.348,1.85,0).project(cam)
@@ -330,18 +330,26 @@ export function bench(host,click,onMove){
    distance.style.left=project(a.x)+'px';distance.style.width=w+'px'
    distance.style.top=((1-b.y)*host.clientHeight/2-15)+'px'
   }
-  let end=-80
+  let taken=[]
   for(let {el,pos} of [...labels].sort((a,b)=>a.pos.x-b.pos.x)){
    let p=pos.clone().project(cam),x=(p.x+1)*host.clientWidth/2,y=(1-p.y)*host.clientHeight/2
-   el.style.left=x+'px';el.style.top=y+'px';el.hidden=!!focus||mode==='Bench'&&['NaI(Tl) · PMT'].includes(el.textContent)&&[3,4].includes(idx)||x<36||x>host.clientWidth-36||y<107||y>host.clientHeight-20||x-el.offsetWidth/2<end
-   if(!el.hidden)end=x+el.offsetWidth/2+6
+   const compact=idx===5&&mode==='Bench'&&host.clientWidth<490&&/^Sr [12]$/.test(el.textContent)
+   el.classList.toggle('samplePin',compact)
+   if(compact){
+    el.style.left=x+'px';el.style.top=y+'px'
+    el.hidden=!!focus||y<62||y>host.clientHeight-45||x<28||x>host.clientWidth-28
+    if(!el.hidden)taken.push([x,y+25,el.offsetWidth])
+    continue
+   }
+   el.style.left=x+'px';el.style.top=y+'px';el.hidden=!!focus||mode==='Bench'&&['NaI(Tl) · PMT'].includes(el.textContent)&&[3,4].includes(idx)||x<36||x>host.clientWidth-36||y<(idx===5&&x>170&&x<host.clientWidth-310?91:107)||y>host.clientHeight-20||taken.some(([u,v,w])=>Math.abs(u-x)<(w+el.offsetWidth)/2+6&&Math.abs(v-y)<57)
+   if(!el.hidden)taken.push([x,y,el.offsetWidth])
   }
  }
  requestAnimationFrame(loop)
  return {set(i,p,m='Bench'){let next=idx!==i||mode!==m||p.mount!==state?.mount;if(next){overhead=false;focus=''};idx=i;state={...p};mode=m;host.classList.toggle('internal',m!=='Bench');clear();if(m==='Bench'){apparatus();if(focus&&!labels.some(l=>l.el.textContent===focus))frame()}else inside();size(next);dirty=true},reposition,top(){overhead=!overhead;frame();return overhead},
  feed(v){
    if(!rig){state=v.q;return}
-   if(v.running&&v.n>0&&v.acquired!==evt[0])evt=[v.acquired,performance.now()]
+   if(v.running&&v.last?.events?.length&&v.acquired!==evt[0])evt=[v.acquired,performance.now(),v.last.events[0][1]]
    run=v.running
    const q=v.q
    if(q.source!==state.source||q.iso!==state.iso||q.position!==state.position){

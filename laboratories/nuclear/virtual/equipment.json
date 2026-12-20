@@ -12,7 +12,13 @@
     "function": "Light and charge conversion",
     "referenceRange": "600–1100 V",
     "representedControls": "External bias",
-    "interfaces": "PMT and bias interfaces vary with base"
+    "interfaces": "PMT and bias interfaces vary with base",
+    "experiments": [
+      2,
+      3,
+      4
+    ],
+    "axisAndWindow": "Horizontal, active end at the source-facing crystal face"
   },
   {
     "name": "GM counter",
@@ -27,7 +33,13 @@
     "function": "Register and time pulses",
     "referenceRange": "1, 10, 60, 100 or 300 s",
     "representedControls": "Gate, count and tube voltage",
-    "interfaces": "BNC and TTL input"
+    "interfaces": "BNC and TTL input",
+    "experiments": [
+      1,
+      5,
+      6
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "GM tube B",
@@ -35,14 +47,20 @@
     "manufacturer": "PHYWE",
     "dimensions": "22 mm housing, 15 mm tube diameter, 76 mm tube length",
     "characteristics": "Mica 2–3 mg/cm², BNC lead 500 mm, 500 V, approximately 100 µs and 15 counts/min background.",
-    "model": "Reference preset uses 100 µs and 0.25 cps. Window radius remains an independent assumption. The manual preset uses 400 µs and a separate radius assumption.",
+    "model": "Reference dead time ≈100 µs. The manual teaching preset is 400 µs. The assumed active radius of 6.75 mm is independent of the tube diameter.",
     "url": "https://www.phywe.com/physics/modern-physics/quantum-physics/geiger-mueller-counter-tube-type-b-bnc-cable-50-cm_1561_2492/",
     "verification": "Catalogue checked. University identity and exterior dimensions of the 3D replica are unconfirmed.",
     "photo": "https://phywe-itemservice.s3.eu-central-1.amazonaws.com/sites/DMS-Phywe/PROD/de-DE/item/phy_operatingmanuals/09/09005-00/0900500E.PDF#page=1",
     "function": "Gas avalanche counter",
     "referenceRange": "500 V nominal",
     "representedControls": "External counter",
-    "interfaces": "500 mm BNC lead"
+    "interfaces": "500 mm BNC lead",
+    "experiments": [
+      1,
+      5,
+      6
+    ],
+    "axisAndWindow": "Horizontal end window toward the source. The optional generic efficiency stand faces down."
   },
   {
     "name": "Multichannel analyser",
@@ -50,14 +68,18 @@
     "manufacturer": "PHYWE",
     "dimensions": "90 × 140 × 130 mm (H/W/D)",
     "characteristics": "Up to 4096 channels, 12 bit, 60 µs lag, 4 V maximum pulse height, USB and analog outputs.",
-    "model": "Optional idealized 256-bin comparison, scaled 0–4 V. No digitizer lag simulation.",
+    "model": "The educational 256-bin MCA uses simultaneous channels. The real 60 µs lag and coincidence circuit are omitted. The upper supply biases the PMT.",
     "url": "https://www.phywe.com/physics/modern-physics/quantum-physics/phywe-multichannel-analyser-mca_2196_3127/",
     "verification": "Catalogue checked. University identity and exterior dimensions of the 3D replica are unconfirmed.",
     "photo": "https://phywe-itemservice.s3.eu-central-1.amazonaws.com/sites/DMS-Phywe/PROD/de-DE/item/phy_operatingmanuals/13/13727-99/1372799E.PDF#page=1",
     "function": "Bin pulse heights",
     "referenceRange": "Up to 4096 bins, 4 V maximum",
     "representedControls": "Computer acquisition",
-    "interfaces": "USB, analog and coincidence inputs"
+    "interfaces": "USB, analog and coincidence inputs",
+    "experiments": [
+      3
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "Precision supply",
@@ -72,7 +94,12 @@
     "function": "PMT bias",
     "referenceRange": "0–1.5 kV DC, max 1 mA",
     "representedControls": "Voltage adjustment",
-    "interfaces": "MHV"
+    "interfaces": "MHV",
+    "experiments": [
+      2,
+      3
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "NIM supply and rack",
@@ -87,7 +114,12 @@
     "referenceRange": null,
     "representedControls": "Power toggle",
     "interfaces": "Backplane",
-    "photo": null
+    "photo": null,
+    "experiments": [
+      3,
+      4
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "PMT base",
@@ -102,7 +134,13 @@
     "referenceRange": null,
     "representedControls": "External HV",
     "interfaces": "HV and signal",
-    "photo": null
+    "photo": null,
+    "experiments": [
+      2,
+      3,
+      4
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "Charge preamplifier",
@@ -117,7 +155,12 @@
     "referenceRange": null,
     "representedControls": "Test peak in electronics mode",
     "interfaces": "PMT input and analog output",
-    "photo": null
+    "photo": null,
+    "experiments": [
+      3,
+      4
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "Shaping amplifier",
@@ -132,7 +175,13 @@
     "referenceRange": null,
     "representedControls": "Gain and shaping time",
     "interfaces": "Analog input and shaped outputs",
-    "photo": null
+    "photo": null,
+    "experiments": [
+      2,
+      3,
+      4
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "Single-channel analyzer",
@@ -147,7 +196,12 @@
     "referenceRange": null,
     "representedControls": "BLV and width or LLD and ULD",
     "interfaces": "Unipolar input and logic output",
-    "photo": null
+    "photo": null,
+    "experiments": [
+      3,
+      4
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "Digital storage oscilloscope",
@@ -162,7 +216,11 @@
     "referenceRange": "5 mV to 5 V per division",
     "representedControls": "Time, voltage, trigger, cursors",
     "interfaces": "Two channels",
-    "photo": null
+    "photo": "https://www.phywe.com/equipment-accessories/measurement-devices/oscilloscopes/digital-storage-oscilloscope-20-mhz-2-channels-100-ms-s_6583_7514/",
+    "experiments": [
+      4
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "Scaler and timer",
@@ -177,7 +235,13 @@
     "referenceRange": null,
     "representedControls": "Gate, start and stop",
     "interfaces": "Logic input",
-    "photo": null
+    "photo": null,
+    "experiments": [
+      2,
+      3,
+      4
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "Source carrier and rail",
@@ -192,7 +256,11 @@
     "referenceRange": null,
     "representedControls": "Distance and angle",
     "interfaces": null,
-    "photo": null
+    "photo": null,
+    "experiments": [
+      3
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "Cobra SMARTsense Radioactivity",
@@ -207,7 +275,9 @@
     "function": "Record GM counts",
     "referenceRange": "0–40,000 counts/min",
     "representedControls": "Software logging",
-    "interfaces": "Bluetooth or USB"
+    "interfaces": "Bluetooth or USB",
+    "experiments": [],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "Magnetic tube holder",
@@ -222,22 +292,28 @@
     "function": "Align GM sensor",
     "referenceRange": null,
     "representedControls": "Magnetic support",
-    "interfaces": null
+    "interfaces": null,
+    "experiments": [],
+    "axisAndWindow": "See station geometry"
   },
   {
-    "name": "Twin source mount",
+    "name": "Horizontal two-source plate",
     "article": null,
     "manufacturer": null,
     "dimensions": null,
     "characteristics": "Two Sr-90 positions around the GM window.",
-    "model": "Representative twin shelf with independent inserts. Symmetric angular offsets and equal source distances.",
+    "model": "Fixed A and B inserts on a horizontal polar plate. Equal distances and opposite angles relative to the end-window normal. The original teaching fixture follows manual pp. 22–24.",
     "url": "../index.html#page=22",
-    "verification": "Manual geometry only",
+    "verification": "Representative. The two-source method requires fixed locations. No matching PHYWE plate is claimed.",
     "function": "Select independent sources",
     "referenceRange": null,
     "representedControls": "Angle, distance, source positions",
     "interfaces": null,
-    "photo": null
+    "photo": "https://www.spectrumtechniques.com/wp-content/uploads/ST365-Technical-Manual-Rev-2.pdf#page=11",
+    "experiments": [
+      5
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "Distance rail",
@@ -247,12 +323,16 @@
     "characteristics": "GM tube and source at variable separation.",
     "model": "A pivoting, compressed scale. The manual uses Sr-90 and Na-22. PHYWE experiment P2524101 is a separate distance study with Co-60.",
     "url": "https://www.phywe.com/experiments-sets/university-experiments/inverse-square-law-and-absorption-of-gamma-or-beta-rays-with-the-geiger-mueller-counter_9537_10468/",
-    "verification": "Related experiment, no exact hardware identification",
+    "verification": "P2524101 pp. 6–7 support horizontal distance measurements. The alternate downward end-window stand illustrates a geometry in the Spectrum Techniques student manual p. 44. Compatibility with 09005-00 is unverified.",
     "function": "Vary acceptance",
     "referenceRange": null,
     "representedControls": "Distance, angle and radius",
     "interfaces": null,
-    "photo": null
+    "photo": "https://phywe-itemservice.s3.eu-central-1.amazonaws.com/sites/DMS-Phywe/PROD/de-DE/item/phy_itemtestinstruction/P2/P2524101/P2524101_en.pdf#page=7",
+    "experiments": [
+      6
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "Magnetic GM holder",
@@ -263,7 +343,12 @@
     "representedControls": "Position",
     "model": "Schematic holder",
     "characteristics": "Magnetic mounting",
-    "verification": "P1314500 parts list"
+    "verification": "P1314500 parts list and p. 3 setup photo. Holder dimensions unverified.",
+    "photo": "https://pro-lehrsysteme.ch/assets/p1314500e.pdf.pdf#page=3",
+    "experiments": [
+      1
+    ],
+    "axisAndWindow": "See station geometry"
   },
   {
     "name": "Magnetic source holder",
@@ -274,6 +359,43 @@
     "representedControls": "Position",
     "model": "Schematic holder",
     "characteristics": "Magnetic mounting",
-    "verification": "P1314500 parts list"
+    "verification": "P1314500 parts list and p. 3 setup photo. Holder dimensions unverified.",
+    "photo": "https://pro-lehrsysteme.ch/assets/p1314500e.pdf.pdf#page=3",
+    "experiments": [
+      1
+    ],
+    "axisAndWindow": "See station geometry"
+  },
+  {
+    "name": "Magnetic board with stand",
+    "manufacturer": "PHYWE",
+    "article": "02150-00",
+    "function": "Hold aligned source and end-window detector",
+    "representedControls": "Source position",
+    "characteristics": "Upright board with horizontal GM axis.",
+    "model": "Grid and radial markings are educational overlays.",
+    "verification": "P1314500 p. 3 and equipment list.",
+    "url": "https://www.phywe.com/es/experimentos-sets/pruebas-para-el-nivel-secundario-i/fluctuaciones-estadisticas-y-distribucion-de-frecuencias-de-las-tasas-de-conteo_9418_10349/",
+    "photo": "https://pro-lehrsysteme.ch/assets/p1314500e.pdf.pdf#page=3",
+    "experiments": [
+      1
+    ],
+    "axisAndWindow": "See station geometry"
+  },
+  {
+    "name": "Base plate for radioactivity",
+    "manufacturer": "PHYWE",
+    "article": "09200-00",
+    "function": "Support magnetic holders",
+    "representedControls": "Distance",
+    "characteristics": "Horizontal mounting reference.",
+    "model": "The simulated adjustable pivot and digital ruler are teaching additions.",
+    "verification": "See P2524101 pp. 6–7 for the distance geometry.",
+    "url": "https://www.phywe.com/experiments-sets/student-experiments/radioactive-minerals-as-sources-of-different-types-of-radiation-with-cobra-smartsense_11409_12442/",
+    "photo": "https://phywe-itemservice.s3.eu-central-1.amazonaws.com/sites/DMS-Phywe/PROD/de-DE/item/phy_itemtestinstruction/P2/P2524101/P2524101_en.pdf#page=7",
+    "experiments": [
+      6
+    ],
+    "axisAndWindow": "See station geometry"
   }
 ]

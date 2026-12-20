@@ -7,7 +7,14 @@ function rank(question,blocks){
 }
 export function tutor(i,p,data,records,origin,equipment){
  let l=lessons[i],last=records.at(-1)?.row
- let blocks=[
+ const extra=[null,
+ ['dispersion gate duration independent variance','A longer gate raises the mean in proportion to time. Four times the duration halves relative Poisson noise. Investigate compares dispersion using seeded samples.'],
+ ['plateau bias manufacturer candidate stability','The equipment range is 600–1100 V. The candidate comes from neighboring net count rates, gain and background. It needs a separate resolution check.'],
+ ['calibration anchors residual drift SCA MCA','The SCA steps one voltage window at a time. MCA bins share an exposure. Two cobalt anchors fit exactly. Test sodium independently and inspect residuals for structure.'],
+ ['connector wire patch scope threshold trigger','Input is '+(p.train==='Periodic'?'the test pulser':'the detector')+'. '+p.wires.filter(Boolean).length+' of 4 links are closed. The monitor bus reads '+p.probe+' and '+p.compare+'. The scaler needs power, a continuous chain and a pulse strictly inside the window.'],
+ ['recovery resolving dead time source fixed',l.theory+' Keep both holders fixed. Remove only the selected source between exposures.'],
+ ['activity absolute intrinsic acceptance loss','Correct gross and background separately, then subtract. Divide by emitted rate for absolute efficiency and by the intercepted rate for intrinsic efficiency. Radius is an assumed sensitive radius.']][i]
+ let blocks=[extra,
  ['angle geometry distance solid proximity radius position inverse square', i===4&&p.train==='Periodic'?'The test pulser bypasses the source. Select Random to study detector geometry.':'Source at '+p.distance+' cm, angle '+(i===5?'±':'')+p.angle+'° from the detector normal. For a distant source the intercepted fraction is approximately r² cos(θ)/(4d²). The model integrates over the circular window at close range. Background is independent of source position. Use Scan & compare to vary one setting while keeping the others fixed.'],
  ['next procedure steps guide begin start help',l.steps.join('\n')],
  ['check setup problem invalid wrong error troubleshoot mistake missing',data.alert||(!last?'No gates recorded. '+l.steps[0]:'No current domain warning. '+l.steps.at(-1))],

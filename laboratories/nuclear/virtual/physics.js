@@ -44,6 +44,7 @@ export function counter(rate,t,gate,r){
  return {n,lost,events}
 }
 export function resolve([a,b,c,d]){
+ if(![a,b,c,d].every(Number.isFinite))return null
  let x=a-d,y=b-d,z=c-d
  if(!(d>=0&&Math.min(x,y)>0&&z>Math.max(x,y)&&z<=x+y))return null
  let approx=(x+y-z)/(2*x*y),second=(x+y-z)/(x*y*(1+sq((z-x)*(z-y)/(x*y))))
@@ -51,21 +52,19 @@ export function resolve([a,b,c,d]){
  let lo=0,hi=(1-1e-12)/c
  for(let i=0;i<70;i++){let t=(hi+lo)/2
  if(correct(a,t)+correct(b,t)-correct(c,t)-correct(d,t)>0)lo=t;else hi=t}
- let tau=(lo+hi)/2
+ let tau=z===x+y?0:(lo+hi)/2
  return {approx,second,tau,actual:[a,b,c].map(m=>correct(m,tau)-correct(d,tau))}
 }
 export function deadAnalysis(groups,gate){
  let m=groups.map(g=>avg(g)/gate),sol=resolve(m)
  if(!sol)return null
  const u=groups.map(g=>sd(g)/gate/sq(g.length))
- let variances=m.map((v,j)=>{
-  let h=Math.max(1e-8,v*1e-5),p=m.slice(),q=m.slice();p[j]+=h;q[j]-=h
-  let plus=resolve(p),minus=resolve(q)
-  if(!Number.isFinite(u[j])||u[j]===0&&v>0)return NaN
-  if(!u[j])return 0
-  return ((plus&&minus?(plus.tau-minus.tau)/(2*h):plus?(plus.tau-sol.tau)/h:minus?(sol.tau-minus.tau)/h:NaN)*u[j])**2
- })
- return {...sol,m,u:sq(sum(variances))}
+ // Implicit differentiation of the gross-rate balance. Background enters once.
+ const signs=[1,1,-1,-1],t=sol.tau
+ const slope=sum(m.map((v,j)=>signs[j]*correct(v,t)**2))
+ const jac=m.map((v,j)=>-signs[j]/((1-v*t)**2*slope))
+ const valid=u.every(v=>Number.isFinite(v)&&v>0)&&Number.isFinite(slope)&&slope!==0
+ return {...sol,m,jac,u:valid?Math.hypot(...jac.map((v,j)=>v*u[j])):NaN}
 }
 export function geometry(d,r){return r*r/(2*Math.hypot(r,d)*(Math.hypot(r,d)+d))}
 // Oriented solid angle of a circular face. The line integral on the rim
@@ -159,7 +158,7 @@ export function fit(points,center,span=.156){
  for(let step of [.002,.0005,.0001]){let {mu,s}=best
  for(let i=-4;i<=4;i++)for(let j=-3;j<=3;j++)trial(mu+step*i,s+step*j)}
  let {mu,s,a,err}=best
- if(s<.015||s>.105||a<3*sq(err/(rows.length-4))||Math.abs(center-mu)>.53*span)return null
+ if(s<.015||s>.105||a<3*sq(err/(rows.length-5))||Math.abs(center-mu)>.53*span)return null
  const predict=x=>best.base+best.tilt*(x-x0)+a*Math.exp(-.5*((x-mu)/s)**2)
  // OLS influence matrix for [baseline, tilt, height, centroid, sigma].
  // Propagate independent gross + background noise through the local model.
@@ -194,7 +193,12 @@ export function calibration(a,b){
  let u=k===a||k===b?0:m*Math.hypot(k.u,(1-z)*a.u,z*b.u)
  const slopeCov=(k===a?1:k===b?-1:0)*m/(b.mu-a.mu)*(k.cov||0)
  let uw=sq((k.width*um)**2+(m*k.uw)**2+2*m*k.width*slopeCov),res=100*k.width*m/y
- return {y,u,uw,fwhm:k.width*m,res,z}
+ // For an independent peak R=100 w/(V−V1+E1(V2−V1)/ΔE).
+ // The derivatives include width-centroid covariance and the shared slope.
+ const ratio=e/(f-e),D=y/m
+ const varD=k===a||k===b?0:k.u**2+((1+ratio)*a.u)**2+(ratio*b.u)**2
+ const ur=k===a||k===b?100*uw/y:100/D*sq(Math.max(0,k.uw**2+(k.width/D)**2*varD-2*k.width*(k.cov||0)/D))
+ return {y,u,uw,ur,fwhm:k.width*m,res,z}
  }}
 }
 export const links=['PMT → PRE','PRE → AMP','AMP → SCA','SCA → COUNT']
@@ -210,3 +214,8 @@ export function signal(p){
  return {peak,raw,saturated:raw>5,pass,counted:pass&&on(4),pulse,width}
 }
 
+
+export function flowRates(p){
+ const e=efficiency(p),t=p.tau/1e6,input=e.rate+p.bg,recorded=observed(input,t)
+ return {...e,input,recorded,lost:input-recorded,signalRecorded:e.rate/(1+input*t),absolute:e.g*e.intrinsic}
+}

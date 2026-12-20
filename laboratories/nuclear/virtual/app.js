@@ -12,7 +12,7 @@ import {renderToString} from '../../../vendor/katex.mjs'
 const equipment=await (await fetch('equipment.json')).json()
 let i=1,p,r,origin,data,free=false,view=0,tab=0,chart=0,table=0,peak=0,job,delay,prev='',last=0
 import {notes,hints,predictions,symbols,questions,escapeText} from './learning.js'
-import {calibration,random,fitSeeds,deadAnalysis,avg,sd,signal,voltage,efficiency} from './physics.js'
+import {calibration,random,fitSeeds,deadAnalysis,avg,sd,signal,voltage,efficiency,flowRates} from './physics.js'
 import {insetGraphic} from './studio.js'
 let track='Demonstration', responseNote='', reflection='',submitted=null,trialSummary='',trialRows=[],sequence=0
 const practical=()=>track==='Practical', blind=()=>i===5&&practical()&&submitted===null
@@ -115,7 +115,7 @@ function readout(){
  if(job?.liveCount!=null)v.n=job.liveCount
  v.running=!!job&&!job.paused;v.acquired=r.length;stage.feed(v)
  if(!$('inset').hidden)$('inset').innerHTML=insetGraphic(i,v)
- if(view===1)$('live').textContent=[1,5,6].includes(i)?'Slow motion · electrons to wire, ions to wall':'Slow motion · light → photoelectrons → gain '+f(voltage(v.q.kv,v.q.threshold).gain)+'×'
+ if(view===1)$('live').textContent=[1,5,6].includes(i)?'Slow motion · electrons to wire, ions to wall':'Slow motion · light → photoelectrons → gain '+f(voltage(v.q.kv,v.q.threshold,i===2?v.q.amp:v.q.amplification).gain)+'×'
  if(job&&view===0)showGeometry(v.q)
  if(!job&&view===0&&i===4){
   const s=signal(p)
@@ -134,11 +134,11 @@ function scene(){
  seg('views',views(),view,j=>{if(j!==view&&$('overhead'))$('overhead').textContent='Top view';view=j;scene();drawScreen()},['cube','inside','wave'])
  $('dragHint').hidden=!stage.top||view!==0||(i===4&&p.train==='Periodic')||(i===5?p.position==='Background':p.source!=='Source on')||origin==='Imported'||origin==='Manual example'
  $('screen').hidden=view!==2;$('stage').style.visibility=view===2?'hidden':'visible'
- if($('overhead')&&!view&&$('overhead').textContent!=='3D view')$('overhead').textContent=([1,5].includes(i)||i===6&&p.mount==='Upright')?'Front view':'Top view'
+ if($('overhead')&&!view&&$('overhead').textContent!=='3D view')$('overhead').textContent=(i===1||i===6&&p.mount==='Upright')?'Front view':'Top view'
  if(view!==2){stage.set(i,p,views()[view]);readout()}
 }
 function tune(k){
- if(['time','scale'].includes(k))return interact('signal')
+ if(['time','scale','trigger'].includes(k)){interact('signal');$(k)?.focus();return}
  const input=$(k)
  if(!input)return
  const label=input.closest('label').cloneNode(true)
@@ -164,7 +164,7 @@ function interact(name){
    'Window':'The thin entrance window lets some radiation reach the gas. Window losses depend on particle type and energy.',
    'Cathode':'The cylindrical outer electrode surrounds the gas. Positive ions move toward this wall.',
    'Gas volume':'Radiation can ionize the gas. Electrons accelerate toward the central wire and initiate an avalanche. The blue and orange markers illustrate charge motion.',
-   'Anode wire':'The electric field is strongest near the wire. The avalanche generates a pulse. A GM tube counts events but provides little energy information.'+(i===1||blind()?'':' The simulated recovery time is '+p.tau+' μs.'),
+   'Anode wire':'The electric field is strongest near the wire. The avalanche generates a pulse. A GM tube counts events but provides little energy information.'+(i===1||blind()?'':' The simulated dead time is '+p.tau+' μs.'),
    'NaI(Tl)':'Energy deposited in thallium-doped sodium iodide produces a flash of light. The light yield is approximately proportional to deposited energy.',
    'Photocathode':'Some scintillation photons release electrons here. These photoelectrons enter the multiplication stages.',
    'PMT housing':'This cutaway shows one interaction in slow motion. Particle sizes and timing are illustrative.',
@@ -234,7 +234,7 @@ function controls(){
    if(job)return
    let k=e.dataset.key
    if(e.tagName==='INPUT'&&(!e.checkValidity()||!e.value)){e.value=p[k];return}
-   let preserve=['mount','bins','kv','position','blv'].includes(k)||k==='source'&&i!==1||k==='iso'&&i===3||k==='distance'&&i===6||['uA','decay','emission','activity','age','radius','tau'].includes(k)&&origin==='Imported'&&i===6
+   let preserve=['mount','bins','position','blv'].includes(k)||k==='kv'&&i===2||k==='source'&&i!==1||k==='iso'&&i===3||k==='distance'&&i===6||['uA','decay','emission','activity','age','radius','tau'].includes(k)&&origin==='Imported'&&i===6
    if(!preserve&&!permit()){controls();return}
    if(k==='mount')stage.frame()
    if(k==='train'){book.axis=e.value==='Periodic'?'gain':'distance';book.limits=null;stage.frame()}
@@ -321,10 +321,10 @@ function togglePause(){
 }
 function patch(){
  if(job)return
- modal('NIM signal patch panel','<p>Select an output and then a matching input. Click a connected input to unplug it. The scope probes are independent taps.</p><div class="patch"></div><div class="modalActions"><button id="power" class="outline"></button><button id="connect" class="soft">Connect all</button><button id="scope" class="main">View scope</button></div><p id="feedback"></p>')
+ modal('NIM signal patch panel','<p>Select an output and then a matching input. Click a connected input to unplug it. The monitor bus buffers selected taps for CH 1 and CH 2. The bus uses internal routing.</p><div class="patch"></div><div class="modalActions"><button id="power" class="outline"></button><button id="connect" class="soft">Connect all</button><button id="scope" class="main">View scope</button></div><p id="feedback"></p>')
  let pending=-1
  function wire(){
- let names=['PMT base','Preamp','Amplifier','SCA','Counter'],board=document.querySelector('.patch')
+ let names=[p.train==='Periodic'?'Pulser':'PMT base','Preamp','Amplifier','SCA','Counter'],board=document.querySelector('.patch')
  board.replaceChildren(...p.wires.map((on,j)=>{
  let row=document.createElement('div');row.className='line'
  let left=btn('out'+j,names[j]+' OUT',()=>{pending=j;wire()},null,pending===j?'chosen':'')
@@ -354,7 +354,8 @@ function drawScreen(){
  let flow=p.power&&p.wires.slice(0,k).every(Boolean)&&(k<3||s.pass)
  return '<span style="--pos:'+k+'" class="'+(flow?'flow':'break')+'">'+name+'</span>'
  }).join('')
- el.innerHTML='<div class="scopeInputs">'+select('primary',probes,probes.indexOf(p.probe))+select('compare',probes,probes.indexOf(p.compare))+['time','scale','trigger','ca','cb'].map((k,j)=>'<label>'+['µs/div','V/div','Trig V','A µs','B µs'][j]+' <input type="number" step="any" min="'+[.1,.005,0,-p.time,-p.time][j]+'" max="'+[10,10,10,9*p.time,9*p.time][j]+'" id="'+k+'" value="'+p[k]+'"></label>').join('')+'</div><div class="chain" title="One model pulse in slow motion">'+chain+'</div><div class="chart" id="signalPlot"></div><div class="line">'+(s.found?'Triggered':'Free run')+' · Δt '+f(p.cb-p.ca)+' µs · ΔV '+f(s.dv,4)+' V · '+(s.counted?'Counted':'Blocked')+' · slow motion</div>'
+ const channels=probes.map(x=>x==='Detector'&&p.train==='Periodic'?'Pulser':x)
+ el.innerHTML='<div class="scopeInputs">'+select('primary',channels,probes.indexOf(p.probe))+select('compare',channels,probes.indexOf(p.compare))+['time','scale','trigger','ca','cb'].map((k,j)=>'<label>'+['µs/div','V/div','Trig V','A µs','B µs'][j]+' <input type="number" step="any" min="'+[.1,.005,0,-p.time,-p.time][j]+'" max="'+[10,10,10,9*p.time,9*p.time][j]+'" id="'+k+'" value="'+p[k]+'"></label>').join('')+'</div><div class="chain" title="One model pulse in slow motion">'+chain+'</div><div class="chart" id="signalPlot"></div><div class="line">'+(s.found?'Triggered':'Free run')+' · Δt '+f(p.cb-p.ca)+' µs · ΔV '+f(s.dv,4)+' V · '+(s.counted?'Counted':'Blocked')+' · slow motion</div>'
  for(let e of el.querySelectorAll('select,input'))e.onchange=()=>{
  if(e.tagName==='SELECT')p[e.id==='primary'?'probe':'compare']=probes[e.value]
  else if(e.checkValidity()&&e.value)p[e.id]=+e.value
@@ -398,7 +399,7 @@ function pulses(ms){
   if(ev?.length){a.fillStyle='#133c70';a.fillRect(885*t,0,2,245)}
  a.fillStyle='#274460';a.font='16px system-ui'
  a.fillText('0',4,244);a.fillText(f(end*1000,2)+' ms',772,244)
- if(i>=5&&!blind())a.fillText('Recovery bands · '+p.tau+' μs',300,244)
+ if(i>=5&&!blind())a.fillText('Dead-time bands · '+p.tau+' μs',300,244)
  $('eventText').textContent=!ev?.length?'No recorded arrivals for this selection.':i>=5&&!blind()?'Blue detected · orange missed · '+f(end*1000*t,2)+' ms of '+f(end*1000)+' ms':'Simulated arrival times · '+count+' counts in '+p.gate+' s · first 65 arrivals maximum'
 }
 requestAnimationFrame(pulses)
@@ -445,9 +446,12 @@ function update(){
  let study=i===5?blind()?'<div class="note">Estimate τ after 10 gates in each position. <input id="estimate" aria-label="Estimate in microseconds" type="number" min="0" step="any"> µs <button class="main" id="reveal">Check estimate</button></div>':'<div class="note"><button class="soft" id="trials">Test 30 series</button> '+(submitted===null?'':'Your estimate '+submitted+' µs · model '+p.tau+' µs. ')+trialSummary+'</div>':''
  if(i===3&&!job&&data.fits[0]&&data.fits[1]&&origin!=='Imported')study='<div class="pad"><button id="unknown" class="soft">Identify a simulated unknown</button></div>'
  if(i===6&&(!practical()||r.length)){
-  const e=efficiency(p)
-  study='<div class="note"><strong>Model rates · per second</strong> &nbsp; '+f(e.activity,1)+' decays → '+f(e.emitted,1)+' emitted → '+f(e.incident,2)+' incident → '+f(e.rate,3)+' detected before recovery losses.</div>'
+  const e=flowRates(p)
+  study='<div class="rateFlow" aria-label="Model rates per second">'+[['Emitted',e.emitted],['At window',e.incident],['Signal before losses',e.rate],['Gross with background',e.input],['Missed',e.lost],['Registered gross',e.recorded]].map(([name,v])=>'<div><small>'+name+'</small><b>'+f(v,3)+'/s</b></div>').join('')+'</div><p class="caption31">Expected rates with source present · '+f(e.activity,1)+' Bq · losses include background. Measured efficiencies use paired gates.</p>'
  }
+ if(i===2)study+='<p class="caption31">09101-00 · 600–1100 V catalogue range. Scan candidates depend on the simulated electronics.</p>'
+ if(i===3)study+='<p class="caption31">'+(origin==='Imported'?'Imported counts · provenance unverified':'Synthetic counts')+' · evaluated line energies · R uncertainty in percentage points.</p>'
+ if(i===5&&!blind())study+='<p class="caption31">Type B reference ≈ 100 µs · teaching preset 400 µs · active model '+p.tau+' µs. Only accepted events start dead time.</p>'
  let steps=lesson().steps.map(a=>'<li>'+a+'</li>').join('')
  let body=[
  '<div class="split"><section>'+graph+'</section><section>'+other+'</section></div>'+study+(i===3?'<section class="pad"><h3>Peak fits · '+origin+'</h3>'+tableHTML(data.tables[0])+'</section>':''),
@@ -497,18 +501,18 @@ function guide(){
  modal('Experiment 0'+i+' · Guide','<h3>'+l.goal+'</h3><ol>'+l.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+law()+'<p>'+l.theory+'</p><div class="note">The demo is a seeded example. Drag the source in the bench view, or adjust distance and angle under the bench. Scan & compare records repeated gates separately. A new automatic run replaces the main measurements. Single gates accumulate after the first acquisition. Save before changing physical parameters. Time is accelerated.</div><a href="'+$('manual').href+'" target="_blank">Read original pages '+l.pages+'</a>')
 }
 function equipmentList(){
- const ids=[null,[1,2,17,18],[4,0,6,8,11],p.mode==='SCA'?[9,0,4,5,6,7,8,11,12]:[3,0,4],[10,5,0,6,7,8,9,11],[15,1,2],[16,1,2]][i]
+ const ids=[null,[1,2,17,18,19],[4,0,6,8,11],p.mode==='SCA'?[9,0,4,5,6,7,8,11,12]:[3,0,4],[10,5,0,6,7,8,9,11],[15,1,2],[16,1,2,20]][i]
  const descriptions=[null,
- 'P1314500 informs the supported magnetic board. The Type B tube faces the movable sample. Gate logging is a software extension. The manual specifies counting intervals and leaves the isotope unspecified.',
+ 'P1314500 informs the supported magnetic board. The tube axis is horizontal on an upright magnetic board. The Type B tube faces the movable sample. Gate logging is a software extension. The manual specifies counting intervals and leaves the isotope unspecified.',
  'A Na-22 sample faces the NaI(Tl) crystal. The red supply readout is in volts. The separate scaler counts pulses above threshold. The manual scan covers 800–1000 V.',
- p.mode==='SCA'?'Co-60 and Na-22 share a NaI(Tl) detector. The manual uses a single-channel analyzer with a moving baseline. The PHYWE P2524215 setup uses an MCA. Choose Compare MCA to see that alternative.':'An optional MCA replaces the SCA rack. The separate monitor displays a 256-bin spectrum. Bias and amplification are implicit in this view.',
+ p.mode==='SCA'?'Co-60 and Na-22 share a NaI(Tl) detector. The manual uses a single-channel analyzer with a moving baseline. The PHYWE P2524215 setup uses an MCA. Choose Compare MCA to see that alternative.':'An optional MCA replaces the SCA rack. The separate monitor displays a 256-bin spectrum. The upper bias unit powers the PMT. Pulse shaping is included in the input model.',
  'Select a test pulser or detector under instrument settings. Detector pulses pass through the PMT base, preamplifier, amplifier and SCA to the scaler. Tap the rack label for an unobstructed view of the sockets. The test pulser bypasses source geometry.',
- 'The downward-facing tube sits above two movable supports. A and B retain their coordinates across all four exposures. Compare each single source with both present and with background. The counter also shows simulated missed events.',
- 'Choose Sr-90 or Na-22 on the tray. The manual window radius of 0.675 cm is an assumption independent of the PHYWE tube diameter. Select Rail or Upright in Instrument settings. Both fixtures use the same face-to-source distance. The upright frame is an illustrative laboratory stand.'][i]
+ 'The GM tube lies horizontally on the two-source plate. Use Top view to inspect the offsets. A and B retain their coordinates across all four exposures. Compare each single source with both present and with background. The counter also shows simulated missed events.',
+ 'Choose Sr-90 or Na-22 on the tray. The manual window radius of 0.675 cm is an assumption independent of the PHYWE tube diameter. Rail is the horizontal default. Upright models a generic end-window stand, without a verified Type B mounting. Both fixtures use the same face-to-source distance. The upright frame is an illustrative laboratory stand.'][i]
  const link=(url,title)=>'<a target="_blank" rel="noopener" href="'+url+'">'+title+' ↗</a>'
  const entries=ids.map((id,j)=>{
   const e=equipment[id]
-  return '<details '+(j?'':'open')+'><summary>'+e.name+' · '+(e.article||'Teaching model')+'</summary><p><strong>'+e.function+'</strong> · '+e.representedControls+(e.interfaces?' · '+e.interfaces:'')+'</p><p>'+(e.dimensions||'Dimensions unverified')+'. '+e.characteristics+'</p><p>'+e.model+'</p><p>'+e.verification+'</p>'+link(e.manufacturer?e.url:id===16?e.url:$('manual').href,e.manufacturer|| (id===16?'PHYWE comparison':'Lab manual'))+(e.photo?' · '+link(e.photo,'Setup or instrument photo'):'')+'</details>'
+  return '<details '+(j?'':'open')+'><summary>'+e.name+' · '+(e.article||'Teaching model')+'</summary><p><strong>'+e.function+'</strong> · '+e.representedControls+(e.interfaces?' · '+e.interfaces:'')+'</p><p>'+(e.dimensions||'Dimensions unverified')+'. '+e.characteristics+'</p><p>'+e.model+'</p><p>'+e.verification+'</p>'+link(e.manufacturer?e.url:id===16?e.url:$('manual').href,e.manufacturer|| (id===16?'PHYWE comparison':'Lab manual'))+(e.photo?' · '+link(e.photo,id===15?'Two-source method · p. 11':'Setup or instrument reference'):'')+'</details>'
  }).join('')
  modal('Equipment · '+lesson().short,'<p class="note">Illustrative mounting · compressed distance scale. Use the distance and angle controls for physical values.</p><p>'+descriptions+'</p><p class="note">These original models use schematic dimensions and cable routes. The university equipment models have not been confirmed.</p>'+entries+'<p>'+link('equipment.json','Full database')+' · '+link($('manual').href,'Manual')+'</p>')
 }
@@ -553,7 +557,7 @@ function files(){
 }
 async function help(){
  let t=tutor(i,p,data,r,origin,blind()?equipment.filter(e=>e.article!=='09005-00'):equipment)
- modal('Physics tutor','<p>'+lesson().title+' · '+origin+' · '+r.length+' records</p><div id="quick" class="modalActions"></div><textarea id="question" placeholder="Ask about this run…" aria-label="Your question"></textarea><div class="line"><span id="engine">Offline · local retrieval</span><button id="ask" class="main">Ask tutor</button></div><div class="answer" id="ans"></div><p>Answers use verified topics and the current calculation. Questions and measurements stay in this browser on the public site.</p>')
+ modal('Physics tutor','<p>'+lesson().title+' · '+origin+' · '+r.length+' records</p><div id="quick" class="modalActions"></div><textarea id="question" placeholder="Ask about this run…" aria-label="Your question"></textarea><div class="line"><span id="engine">Offline · local explanations and your measurements</span><button id="ask" class="main">Ask tutor</button></div><div class="answer" id="ans"></div><p>Answers use verified topics and the current calculation. Questions and measurements stay in this browser on the public site.</p>')
  let use=false
  function ask(q){let out=$('ans');out.textContent='Checking this run…';t.reply(q,use).then(s=>out.textContent=s)}
  $('quick').replaceChildren(...['Check setup','Calculations','Graph','Results','Quiz'].map((s,j)=>btn('quick'+j,s,()=>ask(s),null,'soft')))
@@ -563,7 +567,7 @@ async function help(){
 for(let [id,txt,ic,fn] of [['manual','Manual','book'],['files','Notebook','files',files],['guide','Lab guide','guide',guide],['reset','Reset experiment','reset',()=>{if(permit())switchTo(i,true)}],['tutor','Physics tutor','tutor',help],['equip','Equipment','info',equipmentList],['close','Close','close',close]])fill(id,txt,ic,fn)
 if(stage.top){
  $('stage').title='Drag the source to position it. Drag elsewhere to orbit.'
- const topBtn=btn('overhead','Top view',()=>{if(view!==0){view=0;scene()}topBtn.textContent=stage.top()?'3D view':(([1,5].includes(i)||i===6&&p.mount==='Upright')?'Front view':'Top view');$('inset').hidden=topBtn.textContent==='3D view'||i!==3||p.mode!=='SCA'},'cube')
+ const topBtn=btn('overhead','Top view',()=>{if(view!==0){view=0;scene()}topBtn.textContent=stage.top()?'3D view':((i===1||i===6&&p.mount==='Upright')?'Front view':'Top view');$('inset').hidden=topBtn.textContent==='3D view'||i!==3||p.mode!=='SCA'},'cube')
  $('equip').after(topBtn)
 }
 for(let [ic,label,fn] of [['minus','Zoom out',()=>stage.zoom(1.15)],['plus','Zoom in',()=>stage.zoom(.86)],['home','Reset view',()=>{if($('overhead'))$('overhead').textContent='Top view';stage.frame();scene()}],['full','Full screen',()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('.scene').requestFullscreen?.()]]){if(!stage.top&&ic!=='full')continue;let b=btn(ic,'',fn,ic,'icon');b.title=label;b.setAttribute('aria-label',label);document.querySelector('.tools').append(b)}

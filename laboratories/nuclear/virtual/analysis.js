@@ -17,7 +17,8 @@ export function scope(p){
  let s=signal(p),j=probes.indexOf(p.probe),k=probes.indexOf(p.compare),delay=0,found=false
  for(let n=0;n<2000;n++){let t=n*.005*p.shape;if(s.pulse(t)[j]>0&&s.pulse(t)[j]>=p.trigger){delay=t;found=true;break}}
  let value=(t,i)=>s.pulse(t+delay)[i],data=steps(1001,h=>{let t=(h/100-1)*p.time;return [t,value(t,j),value(t,k)]})
- let g=graph('Oscilloscope','Time from trigger (µs)','Voltage (V)',seq(p.probe,data.map(a=>a.slice(0,2))),seq(p.compare,data.map(([x,,y])=>[x,y])))
+ const title=name=>name==='Detector'&&p.train==='Periodic'?'Pulser':name
+ let g=graph('Oscilloscope',found?'Time from trigger (µs)':'Free run (µs)','Voltage (V)',seq(title(p.probe),data.map(a=>a.slice(0,2))),seq(title(p.compare),data.map(([x,,y])=>[x,y])))
  g.range=[-3*p.scale,3*p.scale];g.cursors=[p.ca,p.cb];g.xrange=[-p.time,9*p.time]
  if(j===2||k===2)for(let [a,b] of [['LLD',p.lower],['ULD',p.upper]])g.series.push(seq(a,[[-p.time,b],[9*p.time,b]],'dash'))
  return {g,found,delay,dv:value(p.cb,j)-value(p.ca,j),va:value(p.ca,j),vb:value(p.cb,j),...s}
@@ -41,14 +42,14 @@ export function analyze(i,p,records,origin){
  discussion=(m<20?'The fitted mean is small. Use Poisson probabilities, particularly in the tails.':'At this mean the normal curve can approximate central bins. Check the tails against the exact Poisson probabilities.')+' The variance-to-mean ratio is '+f(exp**2/m)+'. A stationary Poisson model predicts roughly one. W is a density. The plot integrates it across bin edges.'
  }else if(i===2){
  let q=group(r,0).map(([v,rows])=>[v,...pair(rows,1,T)]),ok=q.filter(a=>isFinite(a[3])),op=operating(ok),model=voltage(p.kv,p.threshold,p.amp)
- L=[['Paired settings',ok.length],['Candidate',op?f(op)+' kV':'—'],['Model gain',f(model.gain)+'×'],['Model noise',f(model.noise)+' cps']]
+ L=[['Paired settings',ok.length],['Scan candidate',op?f(op)+' kV':'—'],['Model gain',f(model.gain)+'×'],['Model noise',f(model.noise)+' cps']]
  add('Voltage response','Bias (kV)','Rate (cps)',seq('Net ± 1σ',ok.map(([x,,,y,u])=>[x,y,u])),seq('Gross',q.map(a=>[a[0],a[1]/T])),seq('Background',q.map(a=>[a[0],a[2]/T])))
  add('Illustrative peak width','Bias (kV)','FWHM / E (%)',seq('Model',q.map(([v])=>[v,100*voltage(v,p.threshold,p.amp).relative])))
  tab('Voltage scan','kV|Mean gross N|Mean BG N|Net cps|u (cps)',q);tab('Gates','kV|Mode|Counts',r)
  let a=ok.find(x=>x[0]===p.kv)||ok[0]
  calc=[a?'At '+a[0]+' kV, ('+f(a[1])+' − '+f(a[2])+') / '+T+' = '+f(a[3])+' cps. Combined standard uncertainty = '+f(a[4])+' cps.':'Pair a source and background gate at the same voltage.',
  'Keep points at ≥90% of the maximum net rate with background below 6% of gross. Both immediate neighbors must agree within two combined standard errors. Use the middle qualifying setting.']
- discussion='Candidate '+(op?f(op)+' kV':'unresolved')+'. This heuristic tests threshold acceptance and noise. Verify peak width and stability independently. Voltage changes dynode gain, while BLV selects pulse heights. A spike alone cannot establish a stable bias.'
+ discussion='The 09101-00 reference range is 600–1100 V. This simulated scan gives a candidate of '+(op?f(op)+' kV':'unresolved')+'. This heuristic tests threshold acceptance and noise. Verify peak width and stability independently. Voltage changes dynode gain, while BLV selects pulse heights. A spike alone cannot establish a stable bias.'
  }else if(i===3){
  let w=p.mode==='SCA'?p.window:1/64,sets=['Co-60','Na-22'].map(s=>group(r.filter(a=>a[0]===s),1).map(([b,rows])=>[b+w/2,...pair(rows,2,1),b]))
  let xy=sets.map(x=>x.filter(q=>isFinite(q[3])).map(a=>[a[0],a[3],a[4]]))
@@ -63,13 +64,16 @@ export function analyze(i,p,records,origin){
  const ref=Object.values(energies).flat()
  const comparison=fits.map((v,k)=>{let z=v&&cal?.energy(v);return [['Co low','Co high','Na low','Na high'][k],ref[k],z?.y,z?.y-ref[k],k<2?'Anchor':z?(z.z<0||z.z>1?'Extrapolation':'Interpolation'):'—']})
  add('Energy differences','Reference (keV)','Estimated − reference (keV)',seq('Co anchors',comparison.slice(0,2).map(a=>[a[1],a[3]]),'dot'),seq('Na test',comparison.slice(2).map((r,k)=>[r[1],r[3],[a,b][k]?.u]),'dot'))
- let fitRows=fits.map((q,k)=>{let v=q&&cal?.energy(q);return [['Co low','Co high','Na low','Na high'][k],q?.mu,q?.u,q?.width,v?.y,k>1?v?.u:null,v?.fwhm,v?.res,v?.uw]})
- tab('Peak fits','Peak|V|u V|Width V|keV|u keV|FWHM keV|R %|u width keV',fitRows)
+ let fitRows=fits.map((q,k)=>{let v=q&&cal?.energy(q);return [['Co low','Co high','Na low','Na high'][k],q?.mu,q?.u,q?.width,v?.y,k>1?v?.u:null,v?.fwhm,v?.res,v?.uw,v?.ur]})
+ tab('Peak fits','Peak|V|u V|Width V|keV|u keV|FWHM keV|R %|u width keV|u R (pp)',fitRows)
+ const uncertainty=new Map(xy[j].map(([x,y,u])=>[x,u]))
+ const standardized=fits.slice(j*2,j*2+2).map((fit,k)=>seq('Peak '+(k+1),fit?.residuals.map(([x,r])=>[x,r/Math.max(1,uncertainty.get(x))])||[],'dot'))
+ add('Noise-scaled residuals','Pulse height (V)','Residual / u',...standardized)
  tab('Calibration check','Peak|Ref keV|Fit keV|Δ keV|Role',comparison)
  for(let k of [j,1-j])tab(k?'Na-22':'Co-60','BLV|Center V|Gross|BG|Net|u',sets[k].map(([x,h,d,y,u,bl])=>[bl,x,h,d,y,u]))
  calc=[cal?'m = (1332.492 − 1173.228) / ('+f(fits[1].mu,5)+' − '+f(fits[0].mu,5)+') = '+f(cal.m)+' ± '+f(cal.um)+' keV/V. b = 1173.228 − mV₁ = '+f(cal.c)+' ± '+f(cal.uc)+' keV.':'Fit two separated, ascending cobalt peaks. A failed fit is left blank.',
- ...[a,b].map((v,k)=>v?'Na '+(k+1)+'. E = m × '+f(fits[k+2].mu,5)+' + b = '+f(v.y)+' ± '+f(v.u)+' keV. FWHM = '+f(v.fwhm)+' keV. R = '+f(v.res)+'%.':'Obtain matched gross and background readings around the sodium peak.')]
- discussion='The 511 keV feature follows positron annihilation. The 1274.537 keV photon comes from excited neon-22. Partial energy deposition produces a Compton continuum. Two anchors give zero residual by construction. The independent low peak extrapolates below them. With z = (V−V₁)/(V₂−V₁), u(E) = |m| √[u(V)² + (1−z)²u₁² + z²u₂²]. Large |z| amplifies anchor errors. Local Gaussian fits include a linear continuum. Widths include the finite window. Fit errors use a local linear approximation. Uncertainties are counting-only estimates and omit drift and model bias.'
+ ...[a,b].map((v,k)=>v?'Na '+(k+1)+'. E = m × '+f(fits[k+2].mu,5)+' + b = '+f(v.y)+' ± '+f(v.u)+' keV. FWHM = '+f(v.fwhm)+' ± '+f(v.uw)+' keV. R = '+f(v.res)+' ± '+f(v.ur)+'%.':'Obtain matched gross and background readings around the sodium peak.')]
+ discussion=(sim?'Simulated gate counts. ':'Imported counts with unverified provenance. ')+'Reference energies are evaluated values. Residuals divide by the estimated net count uncertainty with a one-count floor in the scaled view. The 511 keV feature follows positron annihilation. The 1274.537 keV photon comes from excited neon-22. Partial energy deposition produces a Compton continuum. Two anchors give zero residual by construction. The independent low peak extrapolates below them. With z = (V−V₁)/(V₂−V₁), u(E) = |m| √[u(V)² + (1−z)²u₁² + z²u₂²]. Large |z| amplifies anchor errors. Local Gaussian fits include a linear continuum. Widths include the finite window. Fit errors use a local linear approximation. Uncertainties are counting-only estimates and omit drift and model bias.'
  if(p.mode==='SCA'&&w>.06)alert='Wide windows broaden peaks. Use a narrower window to estimate detector resolution.'
  else if(!a||!b)alert='Incomplete spectrum or unresolved fit. Check the selected centers and paired gates.'
  else if(Math.abs(a.y-511)>Math.max(3*a.u,20)||Math.abs(b.y-1274.537)>Math.max(3*b.u,20))alert='Peak positions do not support a reliable Na-22 match. Recheck anchors.'
@@ -94,18 +98,20 @@ export function analyze(i,p,records,origin){
  add('Count losses','True rate (cps)','Rate (cps)',seq('Observed model',steps(101,k=>[k*20,observed(k*20,t)])),seq('Lost',steps(101,k=>[k*20,k*20-observed(k*20,t)])),seq('Ideal',[[0,0],[2000,2000]],'dash'))
  let events=records.findLast(q=>q.row[0]===p.position)?.events||[]
  if(events.length)add('Event record','Arrival (ms)','Registered',...['Missed','Detected'].map((s,j)=>seq(s,events.filter(a=>+a[1]===j).map(a=>[a[0]*1000,j]),'dot')))
- tab('Rates','Position|Mean N|Gross cps|Net cps|True net cps|SE cps',groups.map((a,j)=>[keys[j],avg(a),avg(a)/T,(avg(a)-avg(groups[3]))/T,d?.actual[j],a.length>1?sq(sum(a.map(x=>(x-avg(a))**2))/(a.length*(a.length-1)))/T:NaN]))
+ tab('Rates','Position|Mean N|Gross cps|Net cps|Corrected net cps|SE cps',groups.map((a,j)=>[keys[j],avg(a),avg(a)/T,(avg(a)-avg(groups[3]))/T,d?.actual[j],a.length>1?sq(sum(a.map(x=>(x-avg(a))**2))/(a.length*(a.length-1)))/T:NaN]))
  tab('Gates','Trial|Sr 1|Sr 2|Both|BG',steps(Math.max(...groups.map(g=>g.length)),j=>[j+1,...groups.map(g=>g[j])]))
  calc=['Use means divided by '+T+' s. Subtract the shared background once from each gross rate. Let x, y and z be the two singles and the combined net rate.',
  'T₁ = (x + y − z)/(2xy) = '+f(d?.approx*1e6)+' µs. T₂ = [1 − √((z−x)(z−y)/(xy))]/z = '+f(d?.second*1e6)+' µs.',
- 'Solve F(a)+F(b)−F(c)−F(background)=0 for gross rates, with F(m)=m/(1−mτ). τ = '+f(d?.tau*1e6)+' ± '+f(d?.u*1e6)+' µs. Propagate the four independent repeat standard errors through the root.']
+ 'Solve F(a)+F(b)−F(c)−F(background)=0 for gross rates, with F(m)=m/(1−mτ). τ = '+f(d?.tau*1e6)+' ± '+f(d?.u*1e6)+' µs. Propagate the four independent repeat standard errors through the implicit rate balance. A constant sample cannot establish its uncertainty.']
+ if(d)calc.push('Net rates x, y, z = '+d.m.slice(0,3).map(v=>f(v-d.m[3],3)).join(', ')+' cps. Reconstructed rates after correction = '+d.actual.map(v=>f(v,3)).join(', ')+' cps. The two corrected singles sum to the corrected combined rate.')
  discussion='Equation 1 assumes small losses. Equation 2 is exact for a non-extending dead time with negligible background. Gross inversion accounts for background losses. The plot uses the selected model τ. A missed arrival does not restart recovery.'
  if(!d)alert='No supported estimate. Require four groups, positive net singles and max(x,y) < z ≤ x+y.'
- else if(!isFinite(d.u)||d.u*2>=d.tau)alert='Resolving time is poorly constrained. Collect additional repeats.'
+ else if(!isFinite(d.u)||d.u*2>=d.tau)alert='Dead time is poorly constrained. Collect additional repeats.'
  }else{
  let q=group(r,0).map(([d,g])=>[d,estimate(p,d,...['gross','background'].map(m=>g.filter(q=>q[1]===m).map(q=>q[2])))]),a=q.find(([d])=>d===p.distance)?.[1]||efficiency(p)
  L=[['Activity',f(a.activity,1)+' Bq'],['Geometric',f(a.g*100,3)+'%'],['Absolute',a.valid?f(a.abs*100,4)+'%':'—'],['Intrinsic',a.valid?f(a.intr*100)+'%':'—']]
  add('Absolute efficiency','Distance (cm)','Efficiency (%)',seq('β model',steps(146,k=>[.5+k/10,efficiency(p,.5+k/10).g*transport(p,.5+k/10,true)])),seq('γ model',steps(146,k=>[.5+k/10,efficiency(p,.5+k/10).g*transport(p,.5+k/10,false)])),seq('Estimate',q.filter(([,z])=>z.valid).map(([d,z])=>[d,z.abs*100,z.ua*100]),'dot'))
+ add('Efficiency components','Distance (cm)','Efficiency (%)',...['Geometric','Absolute','Intrinsic'].map((label,j)=>seq(label,steps(146,k=>{let d=.5+k/10,e=efficiency(p,d);return [d,100*[e.g,e.g*e.intrinsic,e.intrinsic][j]]}))))
  add('Window geometry','Distance (cm)','Fraction (%)',...['Circular window','Far field'].map((s,j)=>seq(s,steps(146,k=>{let d=.5+k/10;return [d,100*efficiency(p,d)[j?'small':'g']]}))))
  tab('Efficiency','cm|Gross cps|BG cps|Net cps|u cps|G %|Abs %|Int %|u int %|u abs %',q.map(([d,z])=>[d,z.a,z.b,z.net,z.unc,z.g*100,...(z.valid?[z.abs*100,z.intr*100,z.ui*100,z.ua*100]:[])]))
  tab('Gates','cm|Mode|Counts',r)

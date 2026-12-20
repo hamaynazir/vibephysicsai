@@ -15,7 +15,7 @@ export function fallback(host,click,onMove){
   const bg=a.createLinearGradient(0,76,0,360)
   bg.addColorStop(0,'#f9fcff');bg.addColorStop(1,'#d6e3f3')
   rect(0,0,960,420,bg)
-  txt('2D   /   '+(mode==='Bench'?['','Board','Voltage','Spectrum','Electronics','Twin stand','Rail'][i]:'Internal view'),152,76,16,'#426789')
+  if(i!==5||mode!=='Bench')txt('2D   /   '+(mode==='Bench'?['','Board','Voltage','Spectrum','Electronics','Two sources','Rail'][i]:'Internal view'),152,76,16,'#426789')
   if(mode==='Cutaway'){
    rect(85,139,790,150,ink);rect(97,151,766,126,'#d9effc',gm?'Gas volume':'PMT housing')
    if(gm){
@@ -29,7 +29,7 @@ export function fallback(host,click,onMove){
    }
    return
   }
-  const vertical=i===5||i===6&&p.mount==='Upright'
+  const vertical=i===6&&p.mount==='Upright'
   const [cx,cy]=vertical?[245,185]:[220,216]
   const wire=(x,y,u,v,color=ink)=>{a.lineWidth=4;a.strokeStyle=color;a.beginPath();a.moveTo(x,y);a.bezierCurveTo(x+75,y+12,u-40,v+60,u,v);a.stroke()}
   const metal=a.createLinearGradient(0,181,0,248)
@@ -58,6 +58,18 @@ export function fallback(host,click,onMove){
     for(let j of [79,367])rect(j,340,52,16,ink)
     txt('Magnetic board',338,128,17)
    }
+   if(i===5){
+    a.fillStyle='#e3ebf3';a.beginPath();a.arc(cx,cy,151,0,7);a.fill()
+    for(const d of [2,4,7,10,15]){
+     a.strokeStyle='#8faac0';a.lineWidth=1;a.beginPath();a.arc(cx,cy,50+6*d,Math.PI*.61,Math.PI*1.39);a.stroke()
+    }
+    for(const side of [-1,1]){
+     const t=side*p.angle*Math.PI/180,d=50+6*p.distance,x=cx-d*Math.cos(t),y=cy+d*Math.sin(t)
+     a.lineWidth=5;a.strokeStyle='#547598';a.beginPath();a.moveTo(cx,cy);a.lineTo(x,y);a.stroke()
+     rect(x-32,y-18,64,36,ink,side<0?'sr:1':'sr:2');txt('Empty',x,y,15,white)
+    }
+    txt('2D  /  Plan view',369,103,17)
+   }
    if(vertical){
     rect(60,349,370,15,ink);rect(81,106,11,243,grey);rect(404,106,11,243,grey)
     rect(81,118,334,13,blue);rect(226,78,38,107,ink,'inside')
@@ -67,6 +79,9 @@ export function fallback(host,click,onMove){
     if(i===2){
      rect(315,103,12,194,grey);rect(274,289,98,16,ink)
      rect(277,320,152,48,ink,'tune:amp');txt('Gain '+p.amp+'×',352,343,19,white)
+    }
+    if(i===2||i===3||i===6){
+     if(i!==2)txt('cm',454,312,14)
     }
     if(i===3||i===6){
      rect(39,281,408,18,ink)
@@ -152,7 +167,7 @@ export function fallback(host,click,onMove){
   if(!drag)return
   const [x,y]=coords(e)
   if(Math.hypot(x-drag.x,y-drag.y)<4&&!skipClick)return
-  const dx=Math.max(1,(i===5||i===6&&p.mount==='Upright')?y+drag.dy-185:220-x-drag.dx),dy=(i===5||i===6&&p.mount==='Upright')?x+drag.dx-245:y+drag.dy-216
+  const dx=Math.max(1,(i===6&&p.mount==='Upright')?y+drag.dy-185:220-x-drag.dx),dy=(i===6&&p.mount==='Upright')?x+drag.dx-245:y+drag.dy-216
   drag.value={distance:(Math.hypot(dx,dy)-50)/6,angle:drag.side*Math.atan2(dy,dx)*180/Math.PI}
   skipClick=true;onMove(drag.value,false)
  }
