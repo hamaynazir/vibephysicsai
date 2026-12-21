@@ -41,7 +41,8 @@ nav{margin-top:14px}
 .scene:before{display:none}
 .rig .scene{min-height:clamp(392px,34vw,550px)}
 #stage.internal{background:radial-gradient(ellipse at center,#fff,#dae7f4)!important}
-#stage canvas{animation:fadeIn .32s ease}
+#stage canvas.previousRig{position:absolute;inset:0;pointer-events:none;z-index:1}
+#stage canvas:focus-visible{outline:3px solid #165fc1;outline-offset:-4px}
 #inset{position:absolute;bottom:60px;right:1.5%;width:22%;max-width:264px;display:block;background:#ffffffed;border:1px solid #c6d6e8;box-shadow:0 3px 9px #253d5f23;padding:7px 10px;text-align:left;font-size:12px;color:#23395b}
 #inset:hover{background:white;transform:translateY(-2px)}
 #inset svg{display:block;width:100%;font-size:10px;fill:#254265}
@@ -191,3 +192,181 @@ dialog:has(#partsGrid){max-width:min(92vw,855px)}
 @keyframes traceBeat{from{width:5%}to{width:90%}}
 @media(prefers-reduced-motion:reduce){#pathway button.main:after{animation:none;width:90%}}
 @media(max-width:650px){#partList,#reading{display:none}#partsGrid{display:block}#partSelect{display:block;width:100%;margin-bottom:10px}dialog:has(#partsGrid){padding:14px}#partTools button{padding:6px 8px}#partActions,#resources{flex-wrap:wrap}.benchRail{justify-content:space-between}}
+#ports{display:grid;gap:6px}
+.socketRow{display:grid;grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);align-items:stretch}
+.socketRow button{min-width:0;min-height:39px;height:auto;line-height:1.25;white-space:normal;padding:6px;font-size:13px}
+.socketRow button:nth-child(2){font-size:12px;background:linear-gradient(#0a927a,#0a927a) center/100% 2px no-repeat;color:#006651;border:none;border-radius:0;text-shadow:0 0 3px white;align-items:flex-start;padding-top:0}
+.socketRow.detached button:nth-child(2){background:linear-gradient(to right,#c46b3f 26%,transparent 26% 74%,#c46b3f 74%) center/100% 2px no-repeat;color:#9b3210}
+#portStatus{min-height:1.5em;color:#244e79}
+#portTools{flex-wrap:wrap}
+@media(max-width:520px){.socketRow{grid-template-columns:1fr 51px 1fr}.socketRow button{font-size:12px;overflow-wrap:anywhere}}
+
+/* Task 2 · transport outside the bench so small instruments remain accessible. */
+#motion{background:#f5f9ff;border-top:1px solid var(--line);padding:9px 16px}
+#motionLabel,#filmInfo,#eventText{font-size:13px;font-weight:550;line-height:1.5;color:#365675;text-align:center;font-variant-numeric:tabular-nums}
+.motionBar{display:flex;align-items:center;gap:6px;max-width:760px;margin:7px auto 1px}
+.motionBar input{width:auto;flex:1;min-width:40px;accent-color:#1666dd}
+.motionBar button,.motionBar select{min-height:34px;font-size:13px;padding:5px 11px}
+.motionBar .main{min-width:69px;justify-content:center}
+.motionBar .soft{font-size:18px}
+#screen #eventCanvas{width:100%;height:auto!important;max-height:calc(100% - 36px);object-fit:contain;margin:0 auto 5px}
+#timeline{width:100%;display:block;border-radius:12px;border:1px solid #dce8f9;margin:10px 0 5px}
+dialog:has(#timeline){max-width:min(94vw,820px)}
+#pathKeys{padding:6px 0 15px}
+#pathway button.main:after{display:none}
+#pathway button{padding:8px 16px}
+.pathText strong span{border-radius:5px;transition:background .15s}
+.pathText strong span.lit{background:#c9e0ff}
+.pathText p{margin:6px 0}
+#filmSource{margin:10px 0 0}
+.chain .flow{animation:none;background:#e9f2fc}
+.chain .flow.lit{background:#006f72;color:white}
+@media(max-width:650px){
+ #motion{padding:8px}
+ .motionBar{gap:4px}
+ .motionBar button,.motionBar select{padding:4px 7px;min-width:28px}
+ .motionBar .main{min-width:57px}
+ .motionBar select{max-width:69px}
+ dialog:has(#timeline){padding:13px}
+ #pathway{padding:5px 0}
+ #pathway button{font-size:12px;padding:6px 8px}
+ #filmInfo,#eventText,#motionLabel{font-size:12px}
+ .pathText{padding:14px}
+ .pathText strong{font-size:18px}
+ #screen:has(#eventCanvas){padding:60px 8px 54px}
+ .rig .scene[data-view="2"]:has(#eventCanvas){height:auto;min-height:325px}
+}
+@media(prefers-reduced-motion:reduce){.pathText strong span{transition:none}}
+
+
+/* Task 3 student workflow */
+#work{align-items:start}
+#apparatus,#acquisition,#results{scroll-margin-top:12px}
+#apparatus:focus,#acquisition:focus,#results:focus{outline:none}
+#controls{justify-content:flex-start;gap:12px}
+#essential,#runBlock{display:grid;gap:10px;min-width:0}
+#essential:empty,#journey:empty,.quickJump{display:none}
+#essential .line,#essential .field{margin:0}
+#essential input[type=range]{display:block;margin:4px 0 0}
+#essential output{font-variant-numeric:tabular-nums}
+#runBlock progress{width:100%;margin:0}
+#live{font-size:13px;line-height:1.45}
+#controls details[open]{max-height:none;overflow:visible;padding-right:0}
+#controls .advanced{padding:0}
+.advanced summary{padding:12px 0 2px;font-weight:600}
+.advanced[open] summary{margin-bottom:12px}
+#journey{gap:6px;flex-wrap:wrap;margin:0;border:none;background:transparent;padding:0}
+#journey button{padding:4px 5px;min-height:30px;color:#1956b0;font-size:12px;white-space:normal}
+#journey button:hover{background:#eaf3ff}
+#actions>button.main{min-height:42px}
+#tabs{gap:clamp(5px,1.1vw,16px);padding:0 15px;overflow:visible}
+#tabs button{min-height:45px}
+#tabs #export{display:inline-flex}
+#tabs #expand{background:none;color:#526983}
+#tabs button:focus-visible{outline-offset:-3px}
+#tabs button.active,.head button[aria-pressed=true]{background:#eef5ff}
+#results.expanded{overscroll-behavior:contain}
+#results.expanded #tabs{background:white;z-index:10}
+#data .pad{line-height:1.55}
+#data h3{line-height:1.35}
+#data .context{color:var(--muted);font-size:14px;margin:5px 0 20px}
+.workspaceGrid{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.workspaceGrid section{min-width:0}
+.workspaceGrid section+section{border-left:1px solid var(--line);padding-left:28px}
+.workspaceGrid h3{margin:0 0 10px}
+.workspaceGrid p,.workspaceGrid label,.workspaceGrid summary,#engine{font-size:14px;color:#415a7c}
+.workspaceGrid summary{font-weight:600;cursor:pointer;padding:10px 0}
+.workspaceGrid input,.workspaceGrid select,.workspaceGrid code{max-width:100%;overflow-wrap:anywhere}
+.workspaceGrid textarea{display:block;min-height:89px;width:100%;border-radius:10px;padding:12px;margin:8px 0 15px;border:1px solid #c5d8ee;background:#fbfdff;font:inherit;resize:vertical}
+.workspaceGrid .answer{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#f0f7ff;border-radius:12px}
+#fileActions,#savedActions,#reports,#history,.investNav,#quick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#savedList select{width:100%}
+#history button{font-size:13px;white-space:normal}
+#erase button{color:#9b392c;margin-top:12px}
+#msg:not(:empty){background:#f2f7fd;padding:9px 12px;border-radius:8px}
+.procedure ol{margin:14px 0;list-style:none;padding:0;counter-reset:stage}
+.procedure li{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:13px;padding:10px 0;border-top:1px solid var(--line);font-size:15px;margin:0}
+.procedure li:before{counter-increment:stage;content:counter(stage);display:grid;place-items:center;color:#1362d4;font-weight:650;font-size:13px;border-radius:50%;width:28px;height:28px;background:#edf5ff}
+.procedure li button{min-height:35px;font-size:13px}
+.investNav{padding:12px 20px 0;margin:0}
+#advancedSlot:has(.advanced[open]){padding-bottom:6px}
+body[data-level="Basic"] #advancedSlot{display:none}
+@media(max-width:1040px){
+ #tabs{gap:5px;padding:0 9px}
+ #tabs button{font-size:13px}
+ #tabs button svg{display:none}
+}
+@media(max-width:850px){
+ .quickJump{display:flex;gap:5px;padding:3px;border-radius:11px;border:1px solid var(--line);background:white;margin:0 0 9px}
+ .quickJump button{flex:1;color:#1956b0;justify-content:center;font-size:13px;padding:4px 6px;min-height:35px}
+ #tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:5px}
+ #tabs .spacer{display:none}
+ #tabs button{min-height:40px;border-radius:7px;justify-content:center;white-space:normal;line-height:1.2;min-width:0}
+ #tabs button.active{background:#e9f2ff;border-color:transparent}
+ #controls{gap:12px}
+ #essential{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 24px}
+ #essential>.line{flex-wrap:wrap}
+ #actions .buttons button{min-height:40px}
+ #controls .advanced summary{min-height:40px}
+}
+@media(max-width:680px){
+ .workspaceGrid{grid-template-columns:1fr;gap:20px}
+ .workspaceGrid section+section{padding:17px 0 0;border-top:1px solid var(--line);border-left:0}
+ .procedure li{grid-template-columns:28px 1fr;gap:6px 10px;font-size:14px}
+ .procedure li button{grid-column:2;justify-self:start}
+ #essential{grid-template-columns:1fr;gap:12px}
+ #tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tabs button{font-size:12px;padding:5px 1px}
+ .head #files,.head #tutor{display:flex;flex-direction:column;gap:2px;font-size:10px;padding:4px 6px;line-height:1.15}
+ .head .brand{font-size:15px}
+ .head #manual{padding:6px}
+ #data .pad{padding:15px}
+ #title #guide{padding:6px 8px}
+}
+@media(max-width:390px){
+ .head .brand svg{width:24px}
+ .head .brand{gap:4px;font-size:14px}
+ .head #files,.head #tutor{padding:3px}
+ #title #guide svg{display:none}
+ #title select{font-size:12px;padding-inline:5px}
+ #title{gap:6px}
+ #title #guide{font-size:12px}
+}
+
+.graphSolo section{padding:18px}
+.graphSolo .chart{height:clamp(240px,32vw,400px)}
+#tabs4[hidden],#recovery[hidden],#importData[hidden]{display:none!important}
+@media(min-width:385px) and (max-width:680px){
+ #tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:4px}
+}
+@media(max-width:430px){
+ #title #guide svg{display:none}
+ .graphSolo section{padding:10px}
+}
+.nextAction{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 20px;background:#f6faff;color:#294d70;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
+.nextAction button,#finishNotes{min-height:36px;font-size:13px}
+#finishNotes{margin:4px}
+@media(max-width:620px){.nextAction{flex-wrap:wrap;padding:12px 14px;gap:7px}}
+
+/* The apparatus alone owns drag gestures. Page scrolling remains native outside it. */
+#stage canvas{touch-action:none}
+#stage[data-renderer="2d"] canvas{cursor:pointer}
+#renderer{white-space:nowrap;min-height:32px}
+#renderer[hidden]{display:none}
+#boot~main{visibility:hidden}
+#boot{display:flex;align-items:center;justify-content:center;gap:12px;position:fixed;inset:0;z-index:1000}
+#boot::before{content:"";width:22px;height:22px;border-radius:50%;border:3px solid #c2d9fc;border-top-color:#1462ca;animation:labLoad .8s linear infinite}
+@keyframes labLoad{to{transform:rotate(360deg)}}
+@media(max-width:650px){
+ .benchRail{flex-wrap:wrap;gap:3px 14px;padding:5px 10px}
+ .benchRail button{min-height:36px}
+ #renderer{margin-left:auto}
+}
+@media(pointer:coarse){
+ #views button,.tools button,.motionBar button,#station button{min-width:34px;min-height:34px}
+ #geometryPanel input[type=range]{min-height:28px}
+}
+@media(prefers-reduced-motion:reduce){
+ #stage canvas,#stage,#screen,.pin{animation:none!important;transition:none!important}
+}
+

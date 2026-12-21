@@ -1,7 +1,9 @@
 import {efficiency,signal,voltage} from './physics.js'
 
 // A stationary, out-of-focus room plate. All apparatus, lights and interaction targets are rendered separately.
+let roomBackground
 export function daylight(host){
+ if(roomBackground){host.style.background=roomBackground;return}
  const c=document.createElement('canvas'),a=c.getContext('2d')
  c.width=1680;c.height=900
  let seed=710
@@ -44,7 +46,7 @@ export function daylight(host){
  grad(0,310,1680,590,['#ffffff00','#ffffff89','#ffffff33','#79849233','#ffffff20','#8999ab33'],true)
  for(let j=0;j<17500;j++)rect(rand()*1800-160,310+rand()*590,rand()*260,.55,rand()<.5?'#2638500b':'#ffffff30')
  a.restore()
- host.style.background='center / 100% 100% url('+c.toDataURL('image/jpeg',.92)+')'
+ host.style.background=roomBackground='center / 100% 100% url('+c.toDataURL('image/jpeg',.92)+')'
 }
 export function studioMap(a,w,h){
  a.fillStyle='#677481';a.fillRect(0,0,w,h)

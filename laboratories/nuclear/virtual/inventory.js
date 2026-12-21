@@ -15,7 +15,7 @@ export function inventory(i,p={},equipment=[]){
  const lead=(id,name,link,kind='signal',ref=course,article='',qty=1)=>add(id,name,kind,kind==='power'?'Energizes the receiving unit':kind==='bias'?'Supplies detector potential':kind==='data'?'Transfers digitized bins':'Carries pulses between stages',link,'',article,ref,qty,'Routed',kind==='power'?'absent':'partial')
  if(!test){
  const opts=[[],['Unspecified counting source'],['Na-22'],['Na-22','Co-60'],['Co-60'],['Sr-90 A','Sr-90 B'],['Sr-90','Na-22']][i]
- opts.forEach((s,k)=>add('sample'+k,s+' · simulated source','source',i===5?'Independent contribution at fixed offset':'Provides the selected radiation field','Carrier → detector face',i===5?'sr:'+(k+1):i===3||i===6?'isotope:'+s:i===4?'inside':'expose','',' CVSEDF'[i],1,i===5?(k?'Positive':'Negative')+' angle':'Facing window','present'))
+ opts.forEach((s,k)=>add('sample'+k,s+' · simulated source','source',i===5?'Independent contribution at fixed offset':'Provides the selected radiation field','Carrier → detector face',i===5?'sr:'+(k+1):i===3||i===6?'isotope:'+s:'expose','',' CVSEDF'[i],1,i===5?(k?'Positive':'Negative')+' angle':'Facing window','present'))
  add('holder','Source holder'+(i===1?' on fixing magnet':''),'holder','Maintains position relative to the window','Sample → support','',i===1||mca||i===6?'09202-00':'',i===1?'A':mca?'M':i===6?'R':course,i===5?2:1,'Aligned with face')
  add('case','Covered storage case','case','Holds inactive samples. Shielding performance is unspecified.','Storage only','','','X',1,'Off axis','absent')
  add('stand',i===1?'Magnetic board and stand':i===5?'Indexed two-arm mounting plate':i===6&&p.mount==='Upright'?'Alternative support frame':i===6||mca?'Radioactivity base and distance rail':i===3?'Graduated detector rail':'Detector stand and base','base','Holds the apparatus at a common reference height','Bench → clamp','',i===1?'02150-00':i===6&&p.mount!=='Upright'||mca?'09200-00':'',i===1?'A':mca?'M':i===6&&p.mount!=='Upright'?'R':course,1,i===1||i===6&&p.mount==='Upright'?'Upright support':'Horizontal base','present')
@@ -40,14 +40,14 @@ export function inventory(i,p={},equipment=[]){
  add('crystal','NaI(Tl) scintillator','crystal','Converts deposited energy into light','Optical coupling → photocathode','inside','09101-00','M',1,'Horizontal','present')
  add('pmt','Photomultiplier tube','pmt','Multiplies photoelectrons at dynodes','Crystal → base','inside','09101-00','M',1,'Coaxial','present')
  add('socket','PMT base and divider','baseplug','Distributes bias and takes off the signal','Bias lead → PMT → signal lead','inside')
- add('hv','High-voltage supply','supply',i===4?'Bias enabled by the shared NIM power switch. Pulse amplitude is set at PRE':'Sets photomultiplier gain','Supply → PMT base',i===4?'power':'tune:kv',mca||i===2?'09107-99':'',mca?'M':course)
+ add('hv','High-voltage supply','supply',i===4?'Fixed detector bias switched separately under NIM power. Pulse amplitude is set at PRE':'Sets photomultiplier gain','Supply → PMT base',i===4?'detectorBias':'tune:kv',mca||i===2?'09107-99':'',mca?'M':course)
  lead('hvlead','High-voltage lead','Bias output → base · dedicated HV path, isolated from signal sockets','bias',mca?'M':course,mca?'09101-10':'')
  }
  }
- if(i===4&&test)add('pulser','Periodic pulse generator','pulser','Supplies a fixed-period reference','Test output → preamp','tune:period','','X')
+ if(i===4&&test)add('pulser','Periodic pulse generator','pulser','Supplies a fixed-period reference','Test output → preamp','pulser','','X')
  if(i===4||i===3&&!mca){
  add('rack','NIM bin','rack','Secures the modules','Slots → backplane',i===4?'patch':'','','E')
- add('psu','NIM power supply','supply','Provides shared module power','Power inlet → backplane → modules',i===4?'power':'','','E')
+ add('psu','NIM power supply','supply','Provides shared module power','Power inlet → backplane → modules','power','','E')
  }
  if(i===2||i===4||i===3&&!mca){
  add('pre','Charge preamplifier','module','Converts input charge to a voltage pulse',(test?'Pulser':'PMT base')+' → preamplifier',i===4?'tune:pulse':'inside','',course,1,i===2?'Integrated at base':'Rack',i===2?'absent':'present')
@@ -59,12 +59,12 @@ export function inventory(i,p={},equipment=[]){
  if(i!==2)lead('logic','Logic lead','SCA OUT → scaler input')
  }
  if(mca){
- add('mca','Multichannel analyzer','module','Sorts pulse heights simultaneously using the common acquisition gate timer','Detector → pulse input → USB','AUTO','13727-99','M')
+ add('mca','Multichannel analyzer','module','Sorts pulse heights simultaneously using the common acquisition gate timer','Detector → pulse input → USB','START','13727-99','M')
  add('jack','Laboratory jack','jack','Aligns the detector with the sample','Plate → detector support','','02074-00','M',1,'Level','absent')
  lead('bnc','Screened BNC cable','Detector signal → MCA pulse input','signal','M','07542-11')
  lead('usb','USB interface cable','MCA → computer','data','M')
  add('pc','Acquisition computer','pc','Displays binned pulse heights in the teaching software','USB → spectrum display','signal','','M')
- add('software','MCA acquisition software','pc','Virtual equivalent of acquisition and analysis functions','PC → channel histogram','AUTO','14452-61','M')
+ add('software','MCA acquisition software','pc','Virtual equivalent of acquisition and analysis functions','PC → channel histogram','START','14452-61','M')
  }else{
  add('count',gm?'GM counter and scaler':'Pulse scaler','counter','Registers accepted pulses during the gate',gm?'GM lead → counter':'Logic → count register','START',gm?'13609-99':'',gm?'R':course)
  add('timer','Electronic gate timer','module','Sets the acquisition interval','Internal clock → scaler enable','tune:gate','',' CVSEDF'[i],1,'Integrated','present')
@@ -77,6 +77,7 @@ export function inventory(i,p={},equipment=[]){
  add('paper','Graph paper','paper','Records traces on a common calibrated grid','Scope → printable trace','paper','','E',1,'Drawing surface','absent')
  }
  if(i===1||i===3&&!mca)add('logger','Acquisition display','pc','Plots recorded gates','Scaler → internal logger','signal','','X')
+ if(i===3&&!mca)lead('loggerData','Scaler display lead','Scaler data out → logger input','data','X')
  const feeds=gm?['Counter']:i===2?['Bias supply','Amplifier','Scaler']:mca?['Bias supply','MCA','Computer']:i===3?['NIM bin','Display']:test?['NIM bin','Scope','Pulser']:['NIM bin','Scope']
  feeds.forEach((n,j)=>lead('feed'+j,n+' power lead','Supply bus → '+n+' inlet','power','X'))
  return list

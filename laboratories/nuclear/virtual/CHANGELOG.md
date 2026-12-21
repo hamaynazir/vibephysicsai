@@ -1,15 +1,17 @@
-# V4 local preview · 20 December 2026
+> Public release V4.1 uses the build identified as V5 in the following pre-release review. Local files, comparisons and test runners referenced below belong to the offline review package.
 
-## Changes since V3.1
+# V5 final review | 21 December 2026
 
-- Kept the prior implementation separate. The new standalone build, local server, assets and checks live in V4. No deployment or unrelated platform edit.
-- Added a configuration-specific inventory with provenance, component models, selectable 2D and 3D projections, rotation, zoom, links to controls and JSON export.
-- Added mounting hardware, cable feeds and handling accessories. Preserved the upright statistics board with horizontal tube, two horizontal source arms for dead time and the horizontal efficiency rail.
-- Added acquisition checks for supply, bias, signal and data paths. Isolated scope monitoring from scaler acquisition. Incompatible patch choices explain the mismatch.
-- Added a three-step signal walkthrough for each experiment, with a reduced-motion path. The arrival train uses retained timestamps. Other diagrams are explanatory or predictive.
-- Added relative counting spread, repeated voltage selection scatter, a peak and Compton-edge explanation, an attenuated preamp probe, periodic trace recurrence, calibrated scope SVG, gate stopwatch and geometry readouts.
-- Expanded local tutor notes with equipment roles and open connections. Kept Practical hints separate from worked answers.
-- Corrected obstruction of the 2D forceps by the Equipment button, disconnected-monitor behavior, incorrect subassembly dimension inheritance and a duplicate signal-canvas ID that could block preamplifier adjustment after switching experiments.
-- Added nine configuration checks, numerical and browser regressions, equipment and manual matrices, a before/after gallery and station-specific reports.
+[Local laboratory](./?v=5#1) · [Screenshot comparison](https://github.com/hamaynazir/vibephysicsai/tree/backup/nuclear-before-v4-1-65bbd91/laboratories/nuclear/virtual) · [Final acceptance](FINAL_ACCEPTANCE.md) · [Test evidence](TEST_RESULTS.md)
 
-Removed the separate stopwatch and forceps tray from both efficiency bench views at the user’s request. Gate timing and source positioning remain functional. The original manual accessories remain inspectable.
+The current local preview uses port 4280. The standalone file is `V5/Nuclear_Lab_V5_Final.html`. Earlier port numbers, filenames and test counts below belong to archived builds.
+
+## Task 6 changes
+
+- Compared six pairs of V4 and V5 benches in WebGL, 2D and full-page captures. Added a side-by-side gallery and checks for baseline controls, graph choices, field values, camera labels and screenshot loading.
+- Restored the visible detector chain in the 2D electronics Random input. The compressed schematic now supports source movement, separate pulser and rack supply controls and both ends of all four patch leads.
+- Fixed the first 3D camera label on the counting board. Replaced the redundant efficiency scan shortcut with direct isotope switching. Preserved horizontal geometry, the original distance scan and optional upright configuration.
+- Rechecked all equipment identifiers and quantities against V4 and the course register. Added structured browser evidence, the complete coverage report and final regression runners.
+- Rebuilt the offline file and versioned the local candidate. Allowed comparison PNGs under the local evidence route. No changes to the scientific modules since Task 5.
+- Reran 110 automated tests and 48 separate independent comparisons. All passed. Real instrument calibration, hardware-specific performance and physical device testing remain open.
+

@@ -1,7 +1,18 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nuclear Virtual Lab V4 · Vibe Physics AI</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"../../../vendor/three.module.js"}}</script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nuclear Virtual Lab V4.1 · Vibe Physics AI</title><link rel="modulepreload" href="app.js?v=4.1"><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=4.1">
+<script type="importmap">{"imports":{"three":"../../../vendor/three.module.js","./acquire.js":"./acquire.js?v=4.1","./analysis.js":"./analysis.js?v=4.1","./app.js":"./app.js?v=4.1","./bench.js":"./bench.js?v=4.1","./connections.js":"./connections.js?v=4.1","./front.js":"./front.js?v=4.1","./geometry.js":"./geometry.js?v=4.1","./hardware.js":"./hardware.js?v=4.1","./instruments.js":"./instruments.js?v=4.1","./inventory.js":"./inventory.js?v=4.1","./investigations.js":"./investigations.js?v=4.1","./learning.js":"./learning.js?v=4.1","./lessons.js":"./lessons.js?v=4.1","./parts.js":"./parts.js?v=4.1","./physics.js":"./physics.js?v=4.1","./playback.js":"./playback.js?v=4.1","./plot.js":"./plot.js?v=4.1","./reference.js":"./reference.js?v=4.1","./schematic.js":"./schematic.js?v=4.1","./studio.js":"./studio.js?v=4.1","./survey.js":"./survey.js?v=4.1","./timeline.js":"./timeline.js?v=4.1","./tutor.js":"./tutor.js?v=4.1","./ui.js":"./ui.js?v=4.1","./workshop.js":"./workshop.js?v=4.1"}}</script></head>
 <body>
+<div id="boot" role="status" style="padding:16px;text-align:center;background:#eff7ff;color:#15497b;font:16px system-ui">Preparing the nuclear laboratory… <button type="button" hidden onclick="location.reload()">Retry</button></div>
+<script>
+function labBootProblem(){
+ const bar=document.getElementById('boot')
+ if(!bar)return
+ bar.firstChild.nodeValue='The laboratory is taking longer to start. Check your connection or use the offline edition. '
+ bar.querySelector('button').hidden=false
+}
+setTimeout(labBootProblem,8000)
+</script>
+<noscript><style>#boot{display:none}</style>Enable JavaScript to operate the laboratory.</noscript>
 <header><div class="shell head">
 <a class="brand" href="../../../#laboratories" aria-label="Back to fourth-year laboratories"><svg viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.1"><ellipse cx="20" cy="20" rx="18" ry="7" transform="rotate(35 20 20)"/><ellipse cx="20" cy="20" rx="18" ry="7" transform="rotate(-35 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg><b>Vibe Physics <em>AI</em></b></a>
 <span class="division">Nuclear Virtual Lab</span>
@@ -10,18 +21,21 @@
 <main class="shell">
 <nav id="nav" aria-label="Experiments"></nav>
 <section id="title"><div><small id="number"></small><h1></h1></div><div class="spacer"></div><select id="level" aria-label="Scientific level"><option>Basic</option><option selected>University</option><option>Advanced</option></select><select id="track" aria-label="Learning mode"><option>Demonstration</option><option>Guided</option><option>Free</option><option>Practical</option></select><button id="guide"></button><button id="reset" class="icon"></button></section>
+<div class="quickJump" role="group" aria-label="Jump to section"><button id="goBench">Apparatus</button><button id="goAcquire">Acquisition</button><button id="goResults">Results</button></div>
 <div id="work">
-<div class="rig"><section class="scene">
-<div id="stage"><span id="dimension" hidden></span></div><div class="sceneBar"><span id="status"></span><span id="dragHint">Drag source</span><div id="views" class="seg"></div></div>
+<div class="rig" id="apparatus" role="region" aria-label="Apparatus" tabindex="-1"><section class="scene">
+<div id="stage"><span id="dimension" hidden></span></div><div class="sceneBar"><span id="status" role="status"></span><span id="dragHint">Drag source</span><div id="views" class="seg"></div></div>
 <button id="inset" aria-label="Explore detector cutaway"></button><div id="screen" hidden></div>
 <div class="sceneFoot"><button id="equip"></button><span class="spacer"></span><div class="tools"></div></div>
-</section><div class="benchRail"><button id="connection"></button><button id="trace">Follow the signal</button><span id="reading"></span></div><details id="shortcuts"><summary>Instrument controls</summary><div id="station" role="group" aria-label="Instrument controls"></div></details><div id="geometryPanel"></div></div>
-<aside><div class="row"><h2 id="controlsTitle">Acquisition</h2><span class="spacer"></span><select id="speed" aria-label="Playback speed"><option value="fast">Fast</option><option value="10">10×</option><option value="1">1× real time</option></select></div>
-<div id="controls"></div><div id="live" aria-live="polite"></div><div id="actions"></div><progress value="0" max="1" hidden></progress></aside>
+</section><div id="motion" hidden></div><div class="benchRail"><button id="connection"></button><button id="trace">Follow the signal</button><button id="renderer" hidden></button><span id="reading"></span></div><details id="shortcuts"><summary>Instrument controls</summary><div id="station" role="group" aria-label="Instrument controls"></div></details><div id="geometryPanel"></div></div>
+<aside id="acquisition" aria-labelledby="controlsTitle" tabindex="-1"><div class="row"><h2 id="controlsTitle">Acquisition</h2><span class="spacer"></span><select id="speed" aria-label="Acquisition speed"><option value="fast">Fast</option><option value="10">10×</option><option value="1">1× real time</option></select></div>
+<div id="controls"><div id="essential"></div>
+<div id="runBlock"><div id="live"></div><div id="actions"></div><progress aria-label="Acquisition progress" value="0" max="1" hidden></progress><div id="journey"></div></div>
+<div id="advancedSlot"></div></div></aside>
 </div>
-<div id="journey"></div><section id="results"><div id="tabs" class="row"></div><div id="data"></div></section>
-<footer>Vibe Physics AI · Nuclear Virtual Lab V4 <span>Software simulation only</span></footer>
+<section id="results" aria-label="Experiment workspace" tabindex="-1"><div id="tabs" class="row" role="group" aria-label="Workspace views"></div><div id="data"></div></section>
+<footer>Vibe Physics AI · Nuclear Virtual Lab V4.1 <span>Software simulation only</span></footer>
 </main>
-<dialog><div class="row"><h2 id="modalTitle"></h2><span class="spacer"></span><button id="close" class="icon"></button></div><div id="modal"></div></dialog>
+<dialog aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><span class="spacer"></span><button id="close" class="icon"></button></div><div id="modal"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="app.js"></script></body></html>
+<script type="module">import('./app.js').catch(e=>{labBootProblem();console.error(e)})</script></body></html>

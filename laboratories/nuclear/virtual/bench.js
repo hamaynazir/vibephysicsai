@@ -1,6 +1,5 @@
 import {fixture,center,position,span,dragGeometry} from './geometry.js'
 import {daylight,studioMap} from './studio.js'
-import {fallback} from './schematic.js'
 import {instruments} from './instruments.js'
 import * as T from '../../../vendor/three.module.js'
 import {OrbitControls} from '../../../vendor/OrbitControls.js'
@@ -12,19 +11,48 @@ function texture(w,h,paint){
  paint(c.getContext('2d'),w,h)
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
 }
-export function bench(host,click,onMove){
+export function bench(host,click,onMove,gl,onFailure){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(28,1,.1,100)
- if(location.search.includes('renderer=2d'))return fallback(host,click,onMove)
- let renderer
- try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch{return fallback(host,click,onMove)}
+ const renderer=new T.WebGLRenderer({canvas:gl.canvas,context:gl,alpha:true,antialias:true})
+ const info=gl.getExtension('WEBGL_debug_renderer_info')
+ const software=info&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+ const compact=software||navigator.hardwareConcurrency<=4
+ let firstDraw=true,retired=false,queued=0,visible=true,signature='',width=0,height=0,ratio=0
+ function invalidate(){
+  dirty=true
+  if(!retired&&!queued&&visible&&!document.hidden&&host.style.visibility!=='hidden')queued=requestAnimationFrame(loop)
+ }
  daylight(host)
  const env=texture(512,256,studioMap)
  env.mapping=T.EquirectangularReflectionMapping
- scene.environment=env;scene.environmentIntensity=.94
+ if(!software)scene.environment=env;scene.environmentIntensity=.94
  let canvas=renderer.domElement
- renderer.setPixelRatio(Math.min(devicePixelRatio,host.clientWidth<520||navigator.hardwareConcurrency<=4?1.2:1.8));host.prepend(canvas)
+ canvas.tabIndex=0
+ canvas.setAttribute('aria-label','3D apparatus. Arrow keys rotate, plus and minus zoom, Home resets. Use Instrument controls below to operate equipment.')
+ canvas.onkeydown=e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||!['Home','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return
+  e.preventDefault()
+  if(e.key==='Home'){document.getElementById('home')?.click();return}
+  eye=null
+  const offset=new T.Spherical().setFromVector3(cam.position.clone().sub(controls.target))
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight')offset.theta+=e.key==='ArrowLeft'?.12:-.12
+  else if(e.key.startsWith('Arrow'))offset.phi+=e.key==='ArrowUp'?-.09:.09
+  else offset.radius*=e.key==='-'?1.15:.86
+  cam.position.setFromSpherical(offset).add(controls.target)
+  controls.update();invalidate()
+ }
+ host.prepend(canvas)
+ canvas.addEventListener('webglcontextlost',failed)
+ function failed(){if(!retired)onFailure()}
+ function resume(){if(!document.hidden)invalidate()}
+ document.addEventListener('visibilitychange',resume)
+ const viewport=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(([entry])=>{
+  visible=entry.isIntersecting
+  if(visible)invalidate()
+ })
+ viewport?.observe(host)
  const controls=new OrbitControls(cam,canvas)
- controls.enablePan=false;controls.enableDamping=true;controls.minDistance=3;controls.maxDistance=32
+ controls.enablePan=false;controls.enableDamping=!software&&!matchMedia('(prefers-reduced-motion: reduce)').matches;controls.minDistance=3;controls.maxDistance=32
  controls.maxPolarAngle=Math.PI*.494;controls.minPolarAngle=.25
  const light=(x,y,z,k,c=0xffffff)=>{let l=new T.DirectionalLight(c,k);l.position.set(x,y,z);scene.add(l);return l}
  scene.add(new T.HemisphereLight(0xf6faff,0xc5d0e0,.75));light(4,5,7,.94);light(-6,4,-4,1.9,0xdaedff)
@@ -32,7 +60,7 @@ export function bench(host,click,onMove){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.shadowMap.autoUpdate=false
  key.castShadow=true
- const res=host.clientWidth<650?512:1024
+ const res=compact||host.clientWidth<650?512:1024
  key.shadow.mapSize.set(res,res)
  Object.assign(key.shadow.camera,{left:-7,right:7,bottom:-6,top:6,near:1,far:25})
  key.shadow.camera.updateProjectionMatrix()
@@ -46,33 +74,39 @@ export function bench(host,click,onMove){
   }
  })
  alloy.wrapS=alloy.wrapT=T.RepeatWrapping
+ const geometries=new Map()
+ function shared(key,create){
+  if(!geometries.has(key))geometries.set(key,create())
+  return geometries.get(key)
+ }
  let shadowKey=''
  let objects=new T.Group();scene.add(objects)
  let mounts=[],overhead=false,drag=null
- let labels=[],moving=[],rig,idx,state,mode='Bench',focus='',target,eye,run=false,evt=[],dirty=true,last=0
+ let cut=null,labels=[],moving=[],rig,idx,state,mode='Bench',focus='',target,eye,run=false,flashes=[],dirty=true,last=0
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  function group(parent,x=0,y=0,z=0,name=''){
   let g=new T.Group();parent.add(g);g.position.set(x,y,z);g.name=name;return g
  }
  function mesh(g,geo,m,x,y,z){
   const brushed=[steel,0xa2b1c2].includes(m)
-  const mat=m.isMaterial?m:new T.MeshStandardMaterial(brushed?{color:0xe0e1e2,map:alloy,metalness:.81,roughness:.2}:{color:m,metalness:.14,roughness:.49})
+  const mat=m.isMaterial?m:software?new T.MeshPhongMaterial({color:m,map:brushed?alloy:null,shininess:brushed?45:12}):new T.MeshStandardMaterial(brushed?{color:0xe0e1e2,map:alloy,metalness:.81,roughness:.2}:{color:m,metalness:.14,roughness:.49})
   let o=new T.Mesh(geo,mat);o.position.set(x,y,z);g.add(o)
-  if(mat.isMeshStandardMaterial&&!mat.transparent){o.receiveShadow=true;o.castShadow=true}
+  if((mat.isMeshStandardMaterial||mat.isMeshPhongMaterial)&&!mat.transparent){o.receiveShadow=true;o.castShadow=true}
   return o
  }
  function box(g,x,y,z,w,h,d,c,r=0){
-  let geo
+  const geo=shared('box:'+ [w,h,d,r].join(),()=>{
   if(r){
    r=Math.min(w/2,h/2,d/2,r)
    let s=new T.Shape(),u=w/2-r,v=h/2-r
    s.moveTo(-u,-v);s.lineTo(u,-v);s.lineTo(u,v);s.lineTo(-u,v);s.closePath()
-   geo=new T.ExtrudeGeometry(s,{depth:d-2*r,bevelThickness:r,bevelSize:r,bevelSegments:5});geo.center()
-  }else geo=new T.BoxGeometry(w,h,d)
+   const shape=new T.ExtrudeGeometry(s,{depth:d-2*r,bevelThickness:r,bevelSize:r,bevelSegments:compact?3:5});shape.center();return shape
+  }return new T.BoxGeometry(w,h,d)
+  })
   return mesh(g,geo,c,x,y,z)
  }
  function cyl(g,x,y,z,r,h,c,axis='y',arc=Math.PI*2){
-  let o=mesh(g,new T.CylinderGeometry(r,r,h,48,1,false,0,arc),c,x,y,z)
+  let o=mesh(g,shared('cyl:'+ [r,h,arc].join(),()=>new T.CylinderGeometry(r,r,h,r<.045?12:compact?32:48,1,false,0,arc)),c,x,y,z)
   if(axis==='x')o.rotation.z=Math.PI/2
   if(axis==='z')o.rotation.x=Math.PI/2
   return o
@@ -83,7 +117,7 @@ export function bench(host,click,onMove){
  }
  function panel(g,x,y,z,w,h,paint,top=false){
   let width=w<1.5?384:1024,map=texture(width,Math.max(80,Math.round(width*h/w)),paint)
-  let o=mesh(g,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true}),x,y,z)
+  let o=mesh(g,shared('plane:'+ [w,h].join(),()=>new T.PlaneGeometry(w,h)),new T.MeshBasicMaterial({map,transparent:true}),x,y,z)
   if(top)o.rotation.x=-Math.PI/2
   return o
  }
@@ -126,7 +160,7 @@ export function bench(host,click,onMove){
     ;[[13,0,61,12],[75,8,12,65],[75,86,12,65],[13,148,61,12],[1,86,12,65],[1,8,12,65],[13,74,61,12]].forEach((q,j)=>{
      let active=ch!==' '&&segments.includes('abcdefg'[j]);a.shadowColor='#ff3821';a.shadowBlur=active?18:0;a.fillStyle=active?'#ff6049':'#39232a';a.fillRect(...q)})
     a.restore()
-   }map.needsUpdate=true;dirty=true
+   }map.needsUpdate=true;invalidate()
   }draw(initial);return draw
  }
  function source(x,z,name,side=1){
@@ -169,7 +203,7 @@ export function bench(host,click,onMove){
    points.needsUpdate=true
    line.geometry.attributes.position.needsUpdate=true;line.computeLineDistances()
   }
-  dirty=true
+  invalidate()
  }
  function apparatus(){
   rig=instruments({objects,group,box,cyl,cable,panel,text,shadow,label,knob,socket,screen,visual},idx,state)
@@ -179,13 +213,21 @@ export function bench(host,click,onMove){
   }else if(state.source==='Source on'&&!(idx===4&&state.train==='Periodic'))source(-4,0,'Source')
   plane.set([1,7].includes(fixture(idx,state))?vec(0,0,1):vec(0,1,0),[1,7].includes(fixture(idx,state))?0:-1.432);rig.init();rig.focus(focus);reposition(state)
   if(!reduced&&mounts.length){
-   const spark=mesh(objects,new T.SphereGeometry(.066,10,8),new T.MeshBasicMaterial({color:0xffca34}),0,0,0)
-   spark.visible=false;spark.raycast=()=>{}
-   moving.push(t=>{
-    const fraction=(performance.now()-evt[1])/190
-    spark.visible=!!(run&&!focus&&fraction>=0&&fraction<1)
-    if(spark.visible){const m=mounts[evt[0]%mounts.length]
-     spark.material.color.set(evt[2]?0xffca34:0xf55b24);spark.position.fromBufferAttribute(m.points,0).lerp(vec(...center(fixture(idx,state))),fraction)}
+   const sparks=Array.from({length:6},()=>{
+    const o=mesh(objects,new T.SphereGeometry(.066,10,8),new T.MeshBasicMaterial({color:0xffca34}),0,0,0)
+    o.visible=false;o.raycast=()=>{}
+    return o
+   })
+   moving.push(()=>{
+    const now=performance.now()
+    sparks.forEach((o,j)=>{
+     const event=flashes[j],u=event?(now-event.start)/190:1
+     o.visible=!!(run&&!focus&&u>=0&&u<1)
+     if(!o.visible)return
+     const m=mounts[event.slot%mounts.length]
+     o.material.color.set(event.lost?0xf55b24:0xffca34)
+     o.position.fromBufferAttribute(m.points,0).lerp(vec(...center(fixture(idx,state))),u)
+    })
    })
   }
  }
@@ -215,26 +257,46 @@ export function bench(host,click,onMove){
    for(let i=0;i<8;i++)box(dynodes,-1.36+i*.617,i%2?.46:-.46,0,.39,.09,.93,0xe6bd78,.03).rotation.z=(i%2?1:-1)*.31
    label('NaI(Tl)',-2.65,1.99,0);label('Dynodes',.72,1.99,0);label('Anode',3.32,1.81,0)
   }
-  for(let j=0;j<45;j++){
-   let o=mesh(g,new T.SphereGeometry(.05,8,8),new T.MeshBasicMaterial({color:j%3?0x087cff:orange}),0,0,0)
-   moving.push(t=>{
-    if((state.source==='Background'||(idx===5&&state.position==='Background'))&&j>8){o.visible=false;return}
-    if(idx===4&&(!state.power||state.train==='Periodic')){o.visible=false;return}
-    let q=t%1
-    if(gm){let r=j%3?Math.max(0,.78-2*q):.85*q
-     o.position.set(-1.5+Math.sin(j)*.28,r*Math.sin(j*4),r*Math.cos(j*4));o.visible=q<.92}
-    else{let x=q*7.1-3.55-j*.007,level=(x+1.36)/.617
-     o.position.set(x,x<-1.68?.71*Math.sin(j+q*15):-.43*Math.cos(level*Math.PI)+.032*Math.sin(j),.35*Math.sin(j*7))
-     o.visible=x<-1.68||j<Math.min(45,(1+Math.max(0,level))**2*voltage(state.kv,state.threshold).gain)
-     o.material.color.set(x<-1.68?0x00bbf2:0xff7911)}
+  const track=group(g,0,0,0)
+  const particles=Array.from({length:50},(_,j)=>{
+   const o=mesh(track,new T.SphereGeometry(.044,9,8),new T.MeshBasicMaterial({color:j%2?0x0077ef:orange}),0,0,0)
+   o.raycast=()=>{}
+   return o
+  })
+  cut=t=>{
+   track.visible=!state.offline&&!(idx===4&&state.train==='Periodic')
+   const gain=idx===4?1:voltage(state.kv,state.threshold,idx===2?state.amp:state.amplification).gain
+   particles.forEach((o,j)=>{
+    const a=j*2.4
+    if(gm){
+     const ion=j%2===0
+     const u=Math.max(0,Math.min(1,(t-.16-j*.002)/(ion?.65:.29)))
+     const r=ion?.25+.59*u:.68*(1-u)+.05
+     o.visible=t>.16+j*.002&&u<1
+     o.position.set(-1.6+Math.sin(j)*.36,r*Math.cos(a),r*Math.sin(a))
+    }else{
+     const light=t<.28
+     const u=Math.max(0,Math.min(1,(t-.28-j*.001)/.67))
+     const x=light?-2.78+t/.28*1.08:-1.69+u*4.99
+     o.material.color.set(light?0x0ab6ef:0xfb8a0d)
+     o.position.set(x,light?.54*Math.cos(a)*t/.28:-.39*Math.cos(Math.PI*(x+1.36)/.617)+.07*Math.cos(a),.28*Math.sin(a))
+     o.visible=light||u<1&&j<1+gain*49*u*u
+    }
    })
+   leader.visible=t<.18&&gm
+   leader.position.x=-3.46+1.86*t/.18
+   invalidate()
   }
-  moving.forEach(f=>f(gm?.165:.645))
+  const leader=mesh(track,new T.SphereGeometry(.087,12,9),new T.MeshBasicMaterial({color:orange}),0,0,0)
+  leader.raycast=()=>{}
+  cut(.4)
  }
  function clear(){
   renderer.shadowMap.needsUpdate=true;mounts=[]
-  objects.traverse(o=>{o.geometry?.dispose();if(o.material?.map!==alloy)o.material?.map?.dispose();o.material?.dispose()});objects.clear()
-  labels.forEach(x=>x.el.remove());labels=[];moving=[];rig=null
+  const used=new Set()
+  objects.traverse(o=>{if(o.geometry)used.add(o.geometry);if(o.material?.map!==alloy)o.material?.map?.dispose();o.material?.dispose()});objects.clear()
+  used.forEach(g=>g.dispose());geometries.clear()
+  labels.forEach(x=>x.el.remove());labels=[];moving=[];cut=null;rig=null
  }
  function frame(name=''){
   renderer.shadowMap.needsUpdate=true;focus=name;rig?.focus(name)
@@ -249,13 +311,25 @@ export function bench(host,click,onMove){
   }
   if(mode==='Bench'&&overhead&&[1,7].includes(fixture(idx,state))){target=vec(-2.33,2.7,0);eye=target.clone().add(vec(0,0,Math.max(13.6,14/aspect)))}
   if(a&&[1,7].includes(fixture(idx,state))){eye.y+=a.pos.y-target.y;target.y=a.pos.y}
-  if(reduced||!cam.position.z){cam.position.copy(eye);controls.target.copy(target)}
-  dirty=true
+  if(reduced||!cam.position.z||software){cam.position.copy(eye);controls.target.copy(target);eye=null}
+  invalidate()
  }
- controls.addEventListener('start',()=>{eye=null});controls.addEventListener('change',()=>dirty=true)
- function size(resize=true){let w=host.clientWidth,h=host.clientHeight;if(w*h===0)return;cam.aspect=w/h;cam.updateProjectionMatrix();renderer.setSize(w,h);if(resize)frame(focus)}
- new ResizeObserver(size).observe(host)
- let start
+ controls.addEventListener('start',()=>{eye=null});controls.addEventListener('change',()=>invalidate())
+ function size(reset=true){
+  const w=host.clientWidth,h=host.clientHeight
+  if(w*h===0)return
+  const scale=Math.min(devicePixelRatio,software?(mode==='Cutaway'?.65:.9):compact||w<520?1.2:1.8,Math.sqrt(2400000/(w*h)))
+  const resized=w!==width||h!==height||scale!==ratio
+  if(resized){
+   width=w;height=h;ratio=scale
+   cam.aspect=w/h;cam.updateProjectionMatrix()
+   renderer.setDrawingBufferSize(w,h,scale)
+  }
+  if(reset||resized)frame(focus)
+ }
+ const observer=new ResizeObserver(()=>size(false))
+ observer.observe(host)
+ let start,turn,hoverTime=-Infinity
  const ray=new T.Raycaster(),plane=new T.Plane(vec(0,1,0),-1.43)
  function pointer(e){
   let b=canvas.getBoundingClientRect()
@@ -270,8 +344,16 @@ export function bench(host,click,onMove){
  }
  canvas.addEventListener('pointerdown',e=>{
   start=[e.clientX,e.clientY]
-  if(!e.isPrimary||e.button!==0||!mounts.length||!onMove())return
-  let obj=hit(e),item=mounts.find(m=>m.g===obj)
+  if(!e.isPrimary||e.button!==0)return
+  const obj=hit(e)
+  if(obj?.name.startsWith('tune:')){
+   const adjust=click('dial:'+obj.name.slice(5))
+   if(adjust){
+    controls.enabled=false;turn={adjust,id:e.pointerId,y:e.clientY};canvas.setPointerCapture(e.pointerId);return
+   }
+  }
+  if(!mounts.length||!onMove())return
+  let item=mounts.find(m=>m.g===obj)
   if(!item||focus)return
   let at=ray.ray.intersectPlane(plane,new T.Vector3())
   if(!at)return
@@ -280,13 +362,20 @@ export function bench(host,click,onMove){
   canvas.setPointerCapture(e.pointerId)
  },true)
  canvas.addEventListener('pointermove',e=>{
+  if(turn&&turn.id===e.pointerId){
+   const dy=turn.y-e.clientY
+   if(turn.moved||Math.abs(dy)>=4){turn.moved=true;turn.adjust(dy,false)}
+   return
+  }
   if(!drag&&e.pointerType==='mouse'&&!e.buttons){
+   if(e.timeStamp-hoverTime<30)return
+   hoverTime=e.timeStamp
    const n=hit(e)?.name
    canvas.style.cursor=n?'pointer':'grab'
    const tuneName={blv:'Baseline',threshold:'Discriminator threshold',upper:'Upper threshold',lower:'Lower threshold',gate:'Gate duration',window:'Window width',pulse:'Preamp peak',shape:'Shaping time',scale:'Voltage scale',time:'Time base',amp:'Linear gain',trigger:'Trigger level',gain:'Gain',period:'Pulse period',res:'Energy resolution'}
    const [action,key,sign]=(n||'').split(':')
    const hint=action==='tune'?tuneName[key]:action==='step'?(+sign>0?'Increase ':'Decrease ')+(key==='kv'?'bias':'gate'):action==='wire'?'Connect or disconnect '+[state.train==='Periodic'?'Pulser → preamp':'PMT → preamp','Preamp → amplifier','Amplifier → SCA','SCA → counter'][key]:action==='sr'?'Insert or remove Sr '+key:action==='isotope'?'Select '+key:null
-   canvas.title=hint||(n?({'expose':'Switch source / background','signal':'Open trace','probe':'Next channel 1 probe','compare':'Next channel 2 probe','patch':'Open patch panel','mode':'Switch analyzer','power':'Toggle NIM power','swap':'Swap isotope'}[n]||n.replaceAll(':',' · ')):'Drag to orbit')
+   canvas.title=(action==='tune'?'Drag vertically or tap · '+(hint||key):hint)||(n?({'expose':'Switch source / background','signal':'Open trace','probe':'Next channel 1 probe','compare':'Next channel 2 probe','patch':'Open patch panel','mode':'Switch analyzer','power':'Toggle NIM power','swap':'Swap isotope'}[n]||n.replaceAll(':',' · ')):'Drag to orbit')
   }
   if(!drag||drag.id!==e.pointerId)return
   if(!drag.moved&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<4)return
@@ -298,10 +387,16 @@ export function bench(host,click,onMove){
   onMove(drag.value,false)
  })
  function release(e){
+  if(turn&&e.pointerId===turn.id){
+   const t=turn;turn=null;controls.enabled=true
+   if(t.moved){start=null;t.adjust(0,true,e.type==='pointercancel')}
+   if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)
+   return
+  }
   if(!drag||e.pointerId!==drag.id)return
   let item=drag;drag=null;controls.enabled=true
   if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)
-  if(item.moved){start=null;if(item.value)onMove(item.value,true)}
+  if(item.moved){start=null;if(e.type==='pointercancel')onMove(null,false,true);else if(item.value)onMove(item.value,true)}
  }
  canvas.addEventListener('pointercancel',release)
  canvas.onpointerup=e=>{
@@ -311,14 +406,23 @@ export function bench(host,click,onMove){
   if(o)click(o.name)
  }
  function loop(ms){
-  requestAnimationFrame(loop);if(!idx||host.style.visibility==='hidden'||document.hidden||ms-last< (eye?16:33))return
+  queued=0
+  if(retired||!visible||!idx||host.style.visibility==='hidden'||document.hidden)return
+  if(ms-last< (eye?15:31)){invalidate();return}
+  try{paint(ms)}catch(error){console.warn('WebGL frame failed',error);failed()}
+ }
+ function paint(ms){
+  const dt=Math.max(1,Math.min(80,ms-last))
   last=ms
-  if(eye){cam.position.lerp(eye,.2);controls.target.lerp(target,.2);if(cam.position.distanceTo(eye)<.004){cam.position.copy(eye);controls.target.copy(target);eye=null};dirty=true}
+  const blend=1-Math.pow(.8,dt/16.67)
+  if(eye){cam.position.lerp(eye,blend);controls.target.lerp(target,blend);if(cam.position.distanceTo(eye)<.004){cam.position.copy(eye);controls.target.copy(target);eye=null};invalidate()}
   controls.update()
-  if(moving.length&&!reduced&&(mode!=='Bench'||run||dirty)){moving.forEach(f=>f(ms*.00041));dirty=true}
+  if(moving.length&&!reduced&&(run||dirty))moving.forEach(f=>f(ms*.00041))
   if(!dirty)return
   if(focus&&mode==='Bench')document.getElementById('dragHint').hidden=true
   floor.visible=mode==='Bench'&&!focus;renderer.render(scene,cam);dirty=false
+  if(firstDraw){firstDraw=false;host.querySelector('.previousRig')?.remove()}
+  if(eye)invalidate()
   const distance=document.getElementById('dimension')
   const m=mounts[0]
   distance.hidden=mode!=='Bench'||focus!==''||!m||[1,7].includes(fixture(idx,state))||host.clientWidth<600||overhead
@@ -345,16 +449,32 @@ export function bench(host,click,onMove){
    if(!el.hidden)taken.push([x,y,el.offsetWidth])
   }
  }
- requestAnimationFrame(loop)
- return {set(i,p,m='Bench'){let next=idx!==i||mode!==m||p.mount!==state?.mount;if(next){overhead=false;focus=''};idx=i;state={...p};mode=m;host.classList.toggle('internal',m!=='Bench');clear();if(m==='Bench'){apparatus();if(focus&&!labels.some(l=>l.el.textContent===focus))frame()}else inside();size(next);dirty=true},reposition,top(){overhead=!overhead;frame();return overhead},
+ function dispose(){
+  retired=true
+  cancelAnimationFrame(queued)
+  observer.disconnect();viewport?.disconnect()
+  canvas.removeEventListener('webglcontextlost',failed)
+  document.removeEventListener('visibilitychange',resume)
+  controls.dispose();clear();floor.geometry.dispose();floor.material.dispose()
+  key.shadow.dispose();env.dispose();alloy.dispose()
+  renderer.dispose()
+  if(!gl.isContextLost())renderer.forceContextLoss()
+  canvas.remove()
+ }
+ return {dispose,phase(t){cut?.(t)},set(i,p,m='Bench'){// The display feed and source transforms own these live values.
+   const {gate,distance,angle,seed,...assembly}=p
+   const stamp=JSON.stringify([i,assembly,m])
+   if(signature===stamp&&idx===i&&mode===m&&state?.source===p.source&&state?.iso===p.iso&&state?.position===p.position){state={...p};invalidate();return}
+   signature=stamp
+   let next=idx!==i||mode!==m||p.mount!==state?.mount;if(next){overhead=false;focus=''};idx=i;state={...p};mode=m;host.classList.toggle('internal',m!=='Bench');clear();if(m==='Bench'){apparatus();if(focus&&!labels.some(l=>l.el.textContent===focus))frame()}else inside();size(next);invalidate()},reposition,top(){overhead=!overhead;frame();return overhead},
  feed(v){
    if(!rig){state=v.q;return}
-   if(idx===1&&v.running&&v.n>0&&v.n!==evt[3])evt=[v.acquired,performance.now(),true,v.n];else if(idx!==1&&v.running&&v.last?.events?.length&&v.acquired!==evt[0])evt=[v.acquired,performance.now(),v.last.events[0][1]]
+   flashes=v.flashes||[]
    run=v.running
    const q=v.q
    if(q.source!==state.source||q.iso!==state.iso||q.position!==state.position){
     state={...q};clear();apparatus()
    }
-   reposition(q);rig.feed(v);dirty=true
-  },frame(name){overhead=false;frame(name)},zoom(f){eye=null;cam.position.sub(controls.target).multiplyScalar(f).add(controls.target);dirty=true}}
+   reposition(q);rig.feed(v);invalidate()
+  },frame(name){overhead=false;frame(name)},zoom(f){eye=null;cam.position.sub(controls.target).multiplyScalar(f).add(controls.target);invalidate()}}
 }

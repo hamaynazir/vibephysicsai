@@ -25,9 +25,11 @@ export function fill(id,txt,ic,fn){
  let b=$(id);b.title=txt;b.setAttribute('aria-label',txt);b.innerHTML=icon(ic)+(b.classList.contains('icon')?'':txt);if(fn)b.onclick=fn
 }
 export function seg(id,labels,selected,on,icons=[]){
+ const active=$(id).contains(document.activeElement)?document.activeElement.id:null
  $(id).replaceChildren(...labels.map((s,j)=>{
  let b=btn(id+j,s,()=>on(j),icons[j],selected===j?'active':'')
  b.setAttribute('aria-pressed',selected===j);return b}))
+ if(active)$(active)?.focus({preventScroll:true})
 }
 export function modal(t,html){
  $('modalTitle').textContent=t;$('modal').innerHTML=html;let d=document.querySelector('dialog');d.showModal();d.scrollTop=0
@@ -38,7 +40,8 @@ export function toast(s){clearTimeout(timer);$('toast').hidden=false;$('toast').
 export function download(name,text,type='text/plain'){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-export const select=(id,items,j)=>'<select aria-label="'+id+'" id="'+id+'">'+items.map((q,k)=>'<option '+(k===j?'selected':'')+' value="'+k+'">'+q+'</option>').join('')+'</select>'
+const labelFor={plotPick:'Graph',tablePick:'Measurement table',savePick:'Saved experiment',scanAxis:'Scan variable',peakPick:'Photopeak',primary:'Oscilloscope channel 1',compare:'Oscilloscope channel 2',exportTable:'Table to export'}
+export const select=(id,items,j)=>'<select aria-label="'+(labelFor[id]||id)+'" id="'+id+'">'+items.map((q,k)=>'<option '+(k===j?'selected':'')+' value="'+k+'">'+q+'</option>').join('')+'</select>'
 export function fields(i,p,free){
  let field=(k,title,a,b,step,unit='')=>{
  let id='id="'+k+'" data-key="'+k+'"',label='<span>'+title+'</span>'
@@ -48,12 +51,12 @@ export function fields(i,p,free){
  }
  let source=field('source','Exposure',['Source on','Background']),gate=field('gate','Gate duration',1,60,1,'s'),bg=field('bg','Background',0,5,.05,'cps'),preset=field('ref','Reference',['Manual','PHYWE']),tau=field('tau','Dead time',10,800,10,'µs'),q=[],adv=[]
  if(i===1){q=[source,field('rate','Rate at 3 cm, 0°',0,20,.1,'cps'),gate,bg];adv=[field('bins','Histogram bins',10,25,1),'<button class="outline" id="example">Load manual Table 2</button>']}
- if(i===2){q=[preset,field('kv','PMT bias',p.ref==='Manual'?.8:.6,p.ref==='Manual'?1:1.1,.01,'kV'),source,field('threshold','Relative threshold',.25,1.6,.05)];adv=[field('amp','Linear gain',.5,2,.05,'×'),gate,field('cycles','Repeat scans',1,10,1),'09101-00 catalogue range 600–1100 V. The scan candidate depends on simulated threshold and noise.']}
- if(i===3){q=[field('iso','Source holder',['Na-22','Co-60']),field('mode','Analyzer',['SCA','MCA']),...(p.mode==='SCA'?[field('blv','Baseline (BLV)',.02,3.3,.02,'V'),field('window','Window width',.01,.1,.01,'V')]:['<p>256 simultaneous channels · 0–4 V</p>'])];q.push(gate);adv=[source,field('kv','Detector bias',.89,.91,.01,'kV'),field('amplification','Shaping gain',.95,1.05,.01,'×'),field('res','FWHM at 662 keV',4,10,.1,'%')]}
- if(i===4){q=[field('train','Input',['Random','Periodic']),'<button id="patch" class="soft">Patch panel · '+p.wires.filter(Boolean).length+'/4 linked</button>',field('gain','Amplifier gain',1,80,1,'×'),field('lower','Lower limit',0,5,.05,'V'),field('upper','Upper limit',.1,10,.05,'V')];adv=[field('pad','Monitor attenuation',1,20,1,'×'),field('pulse','Preamp peak',5,120,5,'mV'),field('shape','Shaping time',.25,3,.25,'µs'),field('period','Pulser period',30,200,1,'µs'),gate]}
+ if(i===2){q=[preset,field('kv','PMT bias',p.ref==='Manual'?.8:.6,p.ref==='Manual'?1:1.1,.01,'kV'),source,field('threshold','Relative threshold',.25,1.6,.05),gate];adv=[field('amp','Linear gain',.5,2,.05,'×'),field('cycles','Repeat scans',1,10,1),'09101-00 catalogue range 600–1100 V. The scan candidate depends on simulated threshold and noise.']}
+ if(i===3){q=[field('iso','Source holder',['Na-22','Co-60']),field('mode','Analyzer',['SCA','MCA']),...(p.mode==='SCA'?[field('blv','Baseline (BLV)',.02,3.3,.02,'V'),field('window','Window width',.01,.1,.01,'V')]:[field('channel','MCA channel',0,255,1),'<p>256 simultaneous channels · 0–4 V</p>'])];q.push(source,gate);adv=[field('kv','Detector bias',.89,.91,.01,'kV'),field('amplification','Shaping gain',.95,1.05,.01,'×'),field('res','FWHM at 662 keV',4,10,.1,'%')]}
+ if(i===4){q=[field('train','Input',['Random','Periodic']),...(p.train==='Random'?[source]:[]),'<button id="patch" class="soft">Patch panel · '+p.wires.filter(Boolean).length+'/4 linked</button>',field('gain','Amplifier gain',1,80,1,'×'),field('lower','Lower limit',0,5,.05,'V'),field('upper','Upper limit',.1,10,.05,'V'),gate];adv=[field('pad','Monitor attenuation',1,20,1,'×'),field('pulse','Preamp peak',5,120,5,'mV'),field('shape','Shaping time',.25,3,.25,'µs'),...(p.train==='Periodic'?[field('period','Pulser period',30,200,1,'µs')]:[])]}
  if(i===5){q=[field('position','Gate position',['Sr 1','Sr 2','Both','Background']),preset,tau,gate];adv=[field('r1','Sr 1 at 4 cm, 45°',1,1200,1,'cps'),field('r2','Sr 2 at 4 cm, 45°',1,1200,1,'cps'),bg]}
- if(i===6){q=[field('iso','Isotope',['Sr-90','Na-22']),preset,gate,field('age','Elapsed years',0,60,.01,'y')];adv=[field('mount','Fixture',['Rail','Upright']),'The optional upright stand is illustrative. The 6.75 mm radius is a manual assumption.',source,field('activity','Initial Bq',1,100000),field('uA','Activity uncertainty',0,20,.5,'%'),field('decay','Half-lives',['Manual','Evaluated']),field('emission','Quanta / decay',['Full yield','Single']),field('radius','Window radius',.1,1,.005,'cm'),tau,field('beta','β response',.1,100,.1,'%'),field('gamma','γ response',.1,15,.1,'%'),field('transmission','Window transmission',0,100,1,'%'),field('atten','Effective β attenuation',0,.5,.01,'cm⁻¹'),field('uTau','Recovery uncertainty',0,30,1,'µs'),field('ud','Distance uncertainty',0,.1,.005,'cm'),field('ur','Radius uncertainty',0,.05,.001,'cm'),bg]}
- return q.join('')+'<details class="advanced"><summary>Instrument settings</summary>'+adv.join('')+field('seed','Random seed',1,2147483647)+'</details>'
+ if(i===6){q=[field('iso','Isotope',['Sr-90','Na-22' ]),source,preset,gate,field('age','Elapsed years',0,60,.01,'y')];adv=[field('mount','Fixture',['Rail','Upright']),'The optional upright stand is illustrative. The 6.75 mm radius is a manual assumption.',field('activity','Initial Bq',1,100000),field('uA','Activity uncertainty',0,20,.5,'%'),field('decay','Half-lives',['Manual','Evaluated']),field('emission','Quanta / decay',['Full yield','Single']),field('radius','Window radius',.1,1,.005,'cm'),tau,field('beta','β response',.1,100,.1,'%'),field('gamma','γ response',.1,15,.1,'%'),field('transmission','Window transmission',0,100,1,'%'),field('atten','Effective β attenuation',0,.5,.01,'cm⁻¹'),field('uTau','Recovery uncertainty',0,30,1,'µs'),field('ud','Distance uncertainty',0,.1,.005,'cm'),field('ur','Radius uncertainty',0,.05,.001,'cm'),field('uAngle','Angle uncertainty',0,5,.1,'°'),field('uAge','Age uncertainty',0,1,.001,'y'),field('uHalf','Half-life uncertainty',0,.2,.0001,'y'),field('uYield','Relative yield uncertainty',0,10,.01,'%'),bg]}
+ return q.join('')+'<details class="advanced"><summary>Advanced settings</summary>'+adv.join('')+field('seed','Random seed',1,2147483647)+'</details>'
 }
 
 

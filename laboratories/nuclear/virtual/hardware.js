@@ -2,6 +2,7 @@
 export function accessories(api,i,p,display,write){
  const {group,objects,box,cyl,cable,text,panel,shadow}=api
  const steel=0xa2b1c2,ink=0x15263c,blue=0x145dbc,teal=0x008d91,amber=0xffa121
+ const off=p.unplugged?.includes('feed0')
  const test=i===4&&p.train==='Periodic',mca=i===3&&p.mode==='MCA'
  function pad(g,w,d){
   shadow(g,0,0,w*1.34,d*1.57,.55)
@@ -19,8 +20,9 @@ export function accessories(api,i,p,display,write){
  pad(bus,2.07,.44)
  for(let j=0;j<3;j++){
   let x=3.68+(j-1)*.58
-  box(bus,x-3.68,.178,0,.44,.03,.31,steel,.013)
-  for(let a of [-1,1])cyl(bus,x-3.68+a*.08,.197,0,.032,.013,ink)
+  const outlet=feeds[j]?group(bus,0,0,0,'inspect:feed'+j):bus
+  box(outlet,x-3.68,.178,0,.44,.03,.31,steel,.013)
+  for(let a of [-1,1])cyl(outlet,x-3.68+a*.08,.197,0,.032,.013,ink)
   if(!feeds[j])continue
   let lead=group(objects,0,0,0,'inspect:feed'+j),[u,v,w]=feeds[j]
   box(lead,u,v,w,.25,.19,.182,ink,.027)
@@ -40,7 +42,7 @@ export function accessories(api,i,p,display,write){
   }
   let bias=group(objects,1.598,1.211,1.23,'inspect:bias')
   box(bias,0,.194,0,.94,.386,.48,ink,.045)
-  text(bias,0,.19,.244,.797,.174,p.biasOff?'HV OFF':'500 V',p.biasOff?'#ffb16b':'#83f6d6')
+  text(bias,0,.19,.244,.797,.174,p.biasOff||off?'HV OFF':'500 V',p.biasOff||off?'#ffb16b':'#83f6d6')
  }
  if(i===2){
   let pre=group(objects,-.145,1.432,.388,'inspect:pre')
@@ -71,7 +73,7 @@ export function accessories(api,i,p,display,write){
   cyl(pad,.36,.109,.166,.046,1.25,blue,'x').rotation.y=.47
   let ps=group(objects,test?-1.94:-.23,test?4.12:3.2,test?-.37:-2.1,'power')
   box(ps,0,.105,0,2.393,.208,.748,ink,.035)
-  text(ps,0,.106,.38,2.02,.126,p.power?'NIM  /  SUPPLY ON':'NIM  /  POWER OFF',p.power?'#83f6d6':'#ffb16b')
+  text(ps,0,.106,.38,2.02,.126,p.power&&!off?'NIM  /  SUPPLY ON':'NIM  /  POWER OFF',p.power&&!off?'#83f6d6':'#ffb16b')
  }
  if(i===5||i===6){
   let g=group(objects,i===5?4.24:3.75,0,1.834,'inspect:bias')
@@ -79,13 +81,13 @@ export function accessories(api,i,p,display,write){
   cyl(g,-.456,.29,0,.245,.234,steel);cyl(g,-.456,.419,0,.213,.036,ink)
   text(g,-.456,.447,0,.318,.131,'CAP','#bfe2ff',true)
   box(g,.306,.195,0,.834,.052,.615,ink,.022)
-  text(g,.306,.226,0,.734,.202,p.biasOff?'OFF':'500 V','#7ef6cb',true)
+  text(g,.306,.226,0,.734,.202,p.biasOff||off?'OFF':'500 V','#7ef6cb',true)
   text(g,.306,.226,-.206,.735,.105,'BIAS','#f3faff',true)
  }
  // Efficiency stopwatch and forceps are inspector-only accessories.
  // Storage slot for single-source configurations.
  if(i===1||i===2||i===4&&!test){
-  let tray=group(objects,i===4?-3.57:-3.45,0,i===1?1.1:i===2?1.79:-1.65,'inspect:case')
+  let tray=group(objects,i===4?-3.57:-3.45,0,i===1?1.1:i===2?1.79:-1.65,'expose')
   pad(tray,1.74,.891)
   box(tray,0,.438,-.41,1.685,.634,.089,blue,.033).rotation.x=-.27
   text(tray,0,.45,-.35,1.397,.124,i===1?'SAMPLE':p.iso,'#ffffff')
