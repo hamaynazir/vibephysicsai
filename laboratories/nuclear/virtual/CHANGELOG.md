@@ -1,3 +1,13 @@
+# V4.2 — 22 December 2026
+
+- Added 81 guided steps across the existing six experiments, including 58 animated apparatus operations.
+- Added camera close-ups, fullscreen, replay, direct practice and keyboard operation.
+- Added selected cable connections, source transfers, holder movements, button presses and dial rotations.
+- Preserved V4.1 physics and geometry, restoring the prior session when training ends.
+- Verified 121 automated checks, all six 3D and 2D automatic rehearsals, desktop and emulated mobile practice. See [procedure verification](PROCEDURE_REVIEW.html) for scope and limitations.
+
+---
+
 > Public release V4.1 uses the build identified as V5 in the following pre-release review. Local files, comparisons and test runners referenced below belong to the offline review package.
 
 # V5 final review | 21 December 2026

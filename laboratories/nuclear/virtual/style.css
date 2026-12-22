@@ -370,3 +370,81 @@ body[data-level="Basic"] #advancedSlot{display:none}
  #stage canvas,#stage,#screen,.pin{animation:none!important;transition:none!important}
 }
 
+
+/* Procedure uses the same apparatus and workspace, with one sticky instruction. */
+.courseLaunch{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:14px 0}
+.courseLaunch p{width:100%;font-size:13px;color:#445b75;margin:0}
+#coach:not([hidden]){position:sticky;top:4px;z-index:22;display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;background:#fff;border:1px solid #abc9eb;border-radius:15px;box-shadow:0 5px 20px #193a6917;margin:0 0 14px;padding:13px 16px 16px}
+.coachText{flex:1 1 500px;font-size:15px;line-height:1.42;color:#193451}
+.coachTop,#coachNav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#coachCount,#coachStatus{font-size:12px;font-weight:650;color:#185cbc;background:#ebf4ff;padding:3px 8px;border-radius:7px}
+#coachStatus.passed{background:#d9f7ed;color:#00604e}
+#coachTitle{font-size:17px}
+#coachAction{margin:4px 0 2px}
+#coachWhy{color:#495f77;font-size:13px}
+#coachNav button{min-height:36px;padding:6px 10px;font-size:13px}
+.courseLine{position:absolute;bottom:0;height:4px;left:12px;right:12px;background:#e6eff9;border-radius:10px;overflow:hidden}
+.courseLine div{height:100%;background:#1472da}
+.coachAim{outline:3px solid #0a79d9!important;outline-offset:3px;border-radius:7px;scroll-margin:200px 0 55px}
+label.coachAim,.geometryField.coachAim,#live.coachAim{background:#eaf6ff}
+.inCourse #journey,.inCourse #expand,.inCourse #surveyButton,.inCourse #again,.inCourse #example{display:none}
+.inCourse #coach [hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .coachAim{animation:identifyControl 1.5s ease-out 2}
+ @keyframes identifyControl{0%{box-shadow:0 0 0 4px #2684e566}100%{box-shadow:0 0 0 14px #2684e500}}
+}
+@media(max-width:850px){
+ #coach:not([hidden]){padding:10px 10px 12px;gap:7px;top:0}
+ #coachNav{gap:5px}
+ #coachNav button{font-size:12px;min-height:34px;padding:5px 8px}
+ .coachText{font-size:14px}
+ #coachTitle{font-size:15px}
+ #coachWhy{font-size:12px}
+ #coachCount,#coachStatus{padding:2px 5px}
+}
+@media(max-height:520px){#coach:not([hidden]){position:relative}}
+
+
+@media(max-width:850px){
+ #coachNav{width:100%;gap:4px;justify-content:flex-start}
+ #coachNav button{padding:4px 6px}
+ #coachNav #coachExit{margin-left:auto}
+}
+@media(max-width:420px){
+ #coachNav #coachExit{position:absolute;top:8px;right:8px}
+ .coachTop{padding-right:43px;gap:4px}
+ #coachTitle{font-size:14px}
+ #coachNav{justify-content:space-between}
+}
+@media(max-width:360px){#coachNav button{font-size:11px;padding:4px}}
+
+.inCourse #results{scroll-margin-top:165px}
+@media(max-width:850px){.inCourse #results{scroll-margin-top:220px}}
+
+/* Expanded instructor bench. All instruments and the acquisition workspace stay in the document. */
+.inCourse.course3d .shell{width:min(98%,1800px)}
+.inCourse.course3d #work{display:flex;flex-direction:column;gap:14px}
+.inCourse.course3d #apparatus,.inCourse.course3d #acquisition{width:100%;min-width:0}
+.inCourse.course3d #work .rig .scene{height:clamp(340px,calc(100dvh - var(--courseBar,125px) - 86px),1060px);min-height:0;flex:none}
+.inCourse.course3d .scene #stage{inset:0}
+.inCourse.course3d #acquisition{max-width:900px;align-self:center}
+.inCourse.course3d #coachAction{font-weight:600;color:#0a4fa5}
+.inCourse.course3d #coachWhy{line-height:1.35}
+.inCourse.course3d #stage[data-operation]{cursor:pointer}
+.inCourse.course3d #stage[data-operation] .pin,.inCourse.course3d .scene #dragHint,.inCourse.course3d .scene #inset{display:none}
+.inCourse.course3d[data-course-view="results"] #work .rig .scene{height:clamp(300px,48vh,520px)}
+.inCourse.course3d #coach{top:0}
+.inCourse.course3d .scene[data-view="2"] #screen{display:flex;flex-direction:column;justify-content:center}
+.inCourse.course3d .scene[data-view="2"] #screen .chart{max-height:68vh}
+@media(max-width:850px){
+ .inCourse.course3d #work .rig .scene{height:clamp(306px,calc(100dvh - var(--courseBar,170px) - 86px),610px)}
+ .inCourse.course3d .scene[data-view="2"] #screen{display:block}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .inCourse.course3d #coach{position:sticky;display:grid;grid-template-columns:1fr auto;gap:4px;padding:5px 8px 7px}
+ .inCourse.course3d #coach[hidden]{display:none}
+ .inCourse.course3d #coachWhy{display:none}
+ .inCourse.course3d #coachNav{max-width:275px}
+ .inCourse.course3d #work .rig .scene{height:calc(100dvh - var(--courseBar,95px) - 22px)}
+}
+

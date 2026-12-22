@@ -26,6 +26,7 @@ const saveState=()=>({...snapshot(),book:{...book,tutorQuestion:'',previous:null
 // overwrites a student's newer measurements without a way back.
 const historyByStation=new Map()
 function archive(){
+ if(lessonRun)return
  if(book.previous){
   const earlier=historyByStation.get(i)||[]
   earlier.push(book.previous)
@@ -197,6 +198,18 @@ function procedure(){
   ['Keep a copy of this run or download the data and report.','Export',()=>page(9)]
  ]
  panel.innerHTML='<section class="pad procedure"><h2>'+lesson().goal+'</h2><ol></ol><p>Single exposures append to simulated data. A full series starts a new dataset. Example data are replaced on your first acquisition.</p><a target="_blank" href="'+$('manual').href+'">Original manual · pp. '+lesson().pages+'</a></section>'
+ const launch=document.createElement('div')
+ launch.className='courseLaunch'
+ if(practical())launch.textContent='Switch out of Practical mode to rehearse the procedure without revealing assessment results.'
+ else if(lessonRun)launch.append(btn('courseReturn','Return to step',()=>locateStep()))
+ else{
+  launch.append(btn('watchProcedure','Watch Demonstration',()=>beginCourse(true),'play','main'),btn('tryProcedure','Interactive Step-by-Step Procedure',()=>beginCourse(false),'guide','soft'))
+  for(const b of launch.children)b.disabled=!!job||!!busy
+  const tip=document.createElement('p')
+  tip.textContent='In 3D, tap the gold ring or press Enter on the bench. Simulated practice uses fast timing. Exit restores your run. In the physical lab, handle sources and high voltage only under instructor supervision.'
+  launch.append(tip)
+ }
+ panel.querySelector('h2').after(launch)
  const list=panel.querySelector('ol')
  rows.forEach(([text,label,fn],j)=>{
   const row=document.createElement('li'),desc=document.createElement('span')
@@ -249,6 +262,7 @@ $('level').onchange=()=>{
 const views=()=>['Bench','Cutaway',i===4?'Scope':i===5?'Events':'Signal']
 const law=()=>'<div class="law">'+laws[i]+'</div>'
 function switchTo(j,reset=false){
+ if(lessonRun)endCourse(false)
  endSweep();stop();$('toast').hidden=true
  if(p)sessions[i]={...snapshot(),book}
  i=j
@@ -307,6 +321,7 @@ function readout(){
  }
 }
 function scene(){
+ if(lessonRun&&!lessonRun.loading)queueMicrotask(refreshCourse)
  const parts=[1,5,6].includes(i)?['Window','Gas volume','Anode wire','Cathode']:['NaI(Tl)','Photocathode','Dynodes','Anode']
  const actions=view===1?parts.map(name=>[name,name]):shortcuts(i,p).filter(a=>!blind()||a[1]!=='tune:tau')
  $('inset').hidden=view!==0||!stage.top||i!==3||p.mode!=='SCA'
@@ -377,6 +392,12 @@ function tune(k){
  el.focus()
 }
 function interact(name){
+ if(name==='operateCourse'){
+  if(lessonRun&&!lessonRun.watch&&!job&&!lessonRun.done&&!lessonRun.hint&&!lessonRun.replay&&!lessonRun.animating){
+   clearTimeout(lessonRun.timer);performOperation(false)
+  }
+  return
+ }
  if(name==='inside'&&job){view=1;scene();return}
  if(name==='STOP')return busy?endSweep():job?stop():toast('Acquisition is stopped.')
  if(busy||job)return
@@ -505,6 +526,7 @@ function actions(){
  document.querySelectorAll('#controls input,#controls select,#controls button,#speed,#level,#track,#reset,#station button').forEach(e=>e.disabled=!!job||!!busy)
  if(busy){a.replaceChildren(btn('cancelSweep','Stop scan',endSweep,null,'main'));return}
  let desc=['','Run 100 intervals','Scan voltage','Scan both spectra','Acquire 20 gates','Run two-source series','Run 10 pairs'][i]
+ if(currentStep()?.batch)desc=currentStep().title
  let auto=btn('run',desc,()=>start('auto'),'play','main')
  if(job){a.replaceChildren(...(job.kind==='replay'?[]:[btn('pause',job.paused?'Resume':'Pause',togglePause,null,'main')]),btn('stop','Stop acquisition',stop,null,'outline'));return}
  let single=btn('single',i===3&&p.mode==='MCA'?'Acquire MCA':'Single gate',()=>start('single'),null,'outline')
@@ -513,6 +535,11 @@ function actions(){
  single.title='Append one exposure at the current settings'
  auto.title='Collect a complete new series'
  more.lastChild.title=i===6?'Measure paired gates at several distances':'Repeat the full experiment with a new random seed'
+ if(lessonRun){
+  auto.disabled=!currentStep().batch
+  a.replaceChildren(auto)
+  return
+ }
  a.replaceChildren(...(free?[more,auto]:[auto,more]))
 }
 function stop(){
@@ -522,12 +549,25 @@ function stop(){
  if(job.kind==='replay')r=job.full
  job=null;showGeometry(p);document.querySelector('progress').hidden=true;controls();scene();update()
  if(restoreFocus)$('run')?.focus({preventScroll:true})
+ if(lessonRun&&!lessonRun.loading){
+  refreshCourse()
+  if(lessonRun.done)scheduleStep()
+  else if(lessonRun.watch||lessonRun.replay){lessonRun.paused=true;refreshCourse()}
+ }
 }
 function start(kind,newSeed=false){
  if(job||busy)return
  if(check(i,p).length)return toast('Check connections · '+check(i,p).join(', '))
  if(i===4&&(p.lower>=p.upper||!p.power||p.wires.includes(false)))return toast('Check power, patch links and discriminator limits.')
- if(origin!=='Simulation'||kind!=='single'){
+ const block=currentStep()?.batch
+ if(lessonRun){
+  if(!block||lessonRun.done)return
+  const saved=lessonRun.states[lessonRun.n]
+  if(!validSetup())return toast('Use Replay to restore this step before counting.')
+  r=block.reset?[]:structuredClone(saved.r)
+  if(r.length!==block.from){toast('Restore the setup with Replay.');return}
+  lessonRun.fired=true;kind='auto';newSeed=false
+ }else if(origin!=='Simulation'||kind!=='single'){
   if(!permit())return
   const next=origin==='Simulation'?sequence+r.length:0
   emptyRun();sequence=next
@@ -535,14 +575,16 @@ function start(kind,newSeed=false){
  if(newSeed){p.seed=p.seed%2147483647+1;sequence=0}
  if(r.length+(i===3&&p.mode==='MCA'?256:1)>6000)return toast('Save and clear this run first.')
  if(tab!==1)tab=0
- const tasks=plan(i,p,kind),batch=i===3&&p.mode==='MCA'?256:1,total=tasks.length/batch
+ const fullPlan=plan(i,p,kind)
+ const tasks=block?fullPlan.slice(block.from,block.from+block.count):fullPlan,batch=i===3&&p.mode==='MCA'?256:1,total=tasks.length/batch
  let pos=0,base=performance.now(),speed=$('speed').value
- const period=speed==='fast'?(kind==='single'?1250:Math.max(5,4500/total)):p.gate*1000/Number(speed)
+ const period=block?Math.max(6,3200/total):speed==='fast'?(kind==='single'?1250:Math.max(5,4500/total)):p.gate*1000/Number(speed)
  const prepare=()=>exposure(i,p,tasks.slice(pos*batch,(pos+1)*batch),sequence+r.length)
  const restoreFocus=$('actions').contains(document.activeElement)
  const first=prepare()
  job={kind,paused:false,base,period,total,pos,active:first,current:first.at(0)}
  controls();scene();update();if(view===2)drawScreen();job.base=performance.now()
+ if(lessonRun){refreshCourse();locateStep()}
  if(restoreFocus)$('pause')?.focus({preventScroll:true})
  let bar=document.querySelector('progress');bar.hidden=false;bar.value=0
  delay=setInterval(()=>{
@@ -554,7 +596,7 @@ function start(kind,newSeed=false){
    else for(let k=0;k<batch;k++)r.push(measure(i,p,tasks[pos*batch+k],sequence+r.length))
    pos++
   }
-  job.pos=pos;bar.value=Math.min(1,elapsed/(period*total))
+  job.pos=pos;if(lessonRun)$('coachStatus').textContent=pos+' / '+total+' gates';bar.value=Math.min(1,elapsed/(period*total))
   if(pos===total){stop();toast('Acquisition complete · '+r.length+(r.length===1?' record':' records'));return}
   const t=(elapsed/period-pos)*p.gate;job.elapsed=t
   job.active??=prepare()
@@ -573,6 +615,7 @@ function togglePause(){
  if(!job)return
  if(!job.paused)job.paused=performance.now()
  else{job.base+=performance.now()-job.paused;job.paused=false}
+ if(lessonRun){lessonRun.paused=!!job.paused;refreshCourse()}
  motion?.freeze(!!job.paused)
  $('status').textContent=job.paused?'Paused':'Running'
  $('pause').textContent=job.paused?'Resume':'Pause';readout();if(view===2&&i!==4)drawLiveEvents()
@@ -738,6 +781,7 @@ function tableHTML(t){
  return '<div class="scroll"><table><thead><tr>'+t.head.map(a=>'<th>'+a+'</th>').join('')+'</tr></thead><tbody>'+t.rows.map(row=>'<tr>'+t.head.map((_,j)=>'<td>'+(typeof row[j]==='string'?row[j]:f(row[j],5))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
 }
 function update(){
+ if(lessonRun&&!lessonRun.loading&&!job)queueMicrotask(refreshCourse)
  const missing=check(i,p),connection=$('connection'),monitor=i===4&&inventory(i,p).find(x=>['ch1','ch2','feed1'].includes(x.id)&&p.unplugged?.includes(x.id))
  connection.textContent=missing.length?'Open · '+missing[0]:monitor?'Open · '+monitor.name:'Connections'
  connection.classList.toggle('openLink',!!missing.length||!!monitor)
@@ -968,6 +1012,8 @@ async function renderTutor(){
  if(faults.length)t.blocks.unshift(['fault missing open setup troubleshoot power cable connection problem error invalid check','Open Connections and restore '+faults.join(', ')+'. Saved readings are from an earlier setup.'])
  if(practical())t.blocks.splice(0,t.blocks.length,...t.blocks.filter(([key])=>!/results current|uncertainty calculation|answer solution|manufacturer specs/.test(key)))
  if(practical())t.blocks.unshift(['results calculations answer solution values formula quiz hint',predictions[i]+' '+hints[i]])
+ const step=currentStep()
+ if(step)t.blocks.unshift(['current step procedure hint help next operation',lesson().short+' · '+step.title+' — '+physicalText(step)+' '+step.why+' '+step.text+' Replay demonstrates this step.'])
  const root=workspace('Physics tutor')
  root.innerHTML='<div class="workspaceGrid"><section><h3>Ask about this run</h3><div id="quick" class="modalActions"></div><textarea id="question" placeholder="Ask about the apparatus or results…" aria-label="Your question"></textarea><div class="line"><span id="engine">Local programmed guidance</span><button id="ask" class="main">Ask tutor</button></div></section><section><h3>Explanation</h3><div class="answer" role="status" id="ans"></div></section></div>'
  let use=false,request=0
@@ -980,7 +1026,8 @@ async function renderTutor(){
   t.reply(q,use).then(s=>{if(token===request)out.textContent=s})
  }
  $('quick').replaceChildren(...['Check setup','Calculations','Graph','Results','Quiz'].map((s,j)=>btn('quick'+j,s,()=>ask(s),null,'soft')))
- $('ask').onclick=()=>ask($('question').value);ask('Check setup')
+ if(step)$('quick').prepend(btn('stepHelp','Current step',()=>ask('current step procedure')),btn('repeatHint','Replay operation',()=>visitStep(lessonRun.n,true)))
+ $('ask').onclick=()=>ask($('question').value);ask(step?'current step procedure':'Check setup')
  if(document.body.hasAttribute('data-local-server'))try{use=(await (await fetch('./tutor')).json()).available;if(use&&root.isConnected)$('engine').textContent='Local AI · constrained retrieval'}catch{}
 }
 for(let [id,txt,ic,fn] of [['manual','Manual','book'],['files','Notebook','files',files],['guide','Procedure','guide',guide],['reset','Reset experiment','reset',()=>{if(permit(true))switchTo(i,true)}],['tutor','Physics tutor','tutor',help],['equip','Equipment','info',equipmentList],['close','Close','close',close]])fill(id,txt,ic,fn)
@@ -995,7 +1042,7 @@ if(stage.top){
  const topBtn=btn('overhead',i===1||i===6&&p?.mount==='Upright'?'Front view':'Top view',()=>{if(view!==0){view=0;scene()}topBtn.textContent=stage.top()?'3D view':((i===1||i===6&&p.mount==='Upright')?'Front view':'Top view');$('inset').hidden=topBtn.textContent==='3D view'||i!==3||p.mode!=='SCA'},'cube')
  $('equip').after(topBtn)
 }
-for(let [ic,label,fn] of [['minus','Zoom out',()=>stage.zoom(1.15)],['plus','Zoom in',()=>stage.zoom(.86)],['home','Reset view',()=>{if($('overhead'))$('overhead').textContent='Top view';stage.frame();scene()}],['full','Full screen',()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('.scene').requestFullscreen?.()]]){if(!stage.top&&ic!=='full')continue;let b=btn(ic,'',fn,ic,'icon');b.title=label;b.setAttribute('aria-label',label);document.querySelector('.tools').append(b)}
+for(let [ic,label,fn] of [['minus','Zoom out',()=>stage.zoom(1.15)],['plus','Zoom in',()=>stage.zoom(.86)],['home','Reset view',()=>{if($('overhead'))$('overhead').textContent='Top view';stage.frame();scene()}],['full','Full screen',()=>document.fullscreenElement?document.exitFullscreen():(lessonRun?document.documentElement:document.querySelector('.scene')).requestFullscreen?.()]]){if(!stage.top&&ic!=='full')continue;let b=btn(ic,'',fn,ic,'icon');b.title=label;b.setAttribute('aria-label',label);document.querySelector('.tools').append(b)}
 
  const button=$('renderer')
  button.textContent=stage.top?'Use 2D':'Use 3D'
@@ -1010,6 +1057,10 @@ function showStage(){
  $('dragHint').hidden=!stage.top||view!==0||(i===4&&p.train==='Periodic')||(i===5?p.position==='Background':p.source!=='Source on')||origin==='Imported'||origin==='Manual example'
  readout()
  if(view===1)stage.phase(lastPhase)
+ if(lessonRun&&!lessonRun.loading){
+  if(!stage.aim&&isScope(currentStep())&&view===0){view=2;scene();drawScreen()}
+  focusStep();locateStep()
+ }
 }
 function useDiagram(reason){
  stage.dispose?.()
@@ -1068,6 +1119,359 @@ window.addEventListener('resize',()=>{
  clearTimeout(resizeTimeout)
  resizeTimeout=setTimeout(()=>{if(data&&tab<2&&!busy)update()},100)
 })
+// The rehearsal borrows the live bench. Keep the student's session out of
+// the temporary run, including its history, data and notebook drafts.
+import {protocol} from './training.js'
+let lessonRun=null
+const ribbon=document.createElement('section')
+ribbon.id='coach';ribbon.hidden=true;ribbon.setAttribute('aria-label','Visual procedure')
+$('work').before(ribbon)
+const currentStep=()=>lessonRun?.steps[lessonRun.n]
+function captureBench(){
+ return structuredClone({...snapshot(),book,view,tab,chart,peak,table,speed:$('speed').value,tools:$('shortcuts').open,advanced:!!$('advancedSlot').querySelector('details[open]')})
+}
+function loadBench(saved){
+ const q=lessonRun?structuredClone(saved):saved
+ ;({p,r,origin,track,responseNote,reflection,submitted,sequence,trialSummary,trialRows,book,view,tab,chart,peak,table}=q)
+ $('speed').value=q.speed
+ if(!lessonRun)stage.frame()
+ controls();scene();update()
+ $('shortcuts').open=q.tools
+ $('advancedSlot').querySelector('details').open=q.advanced
+}
+function beginCourse(watch){
+ if(job||busy||lessonRun||practical())return
+ const startState={...captureBench(),p,r,book}
+ $('results').classList.remove('expanded')
+ lessonRun={watch,steps:protocol(i),saved:startState,states:[],n:0}
+ document.body.classList.add('inCourse')
+ const initial=defaults(i)
+ // Start with a few controls off target so practice requires a real change.
+ if(i!==4)initial.gate=5
+ if([1,3,5,6].includes(i))initial.distance=6
+ if(i===1)initial.biasOff=true
+ if(i===2||i===6)initial.source='Background'
+ if(i===3){initial.kv=.89;initial.blv=.1;initial.unplugged=['disc']}
+ if(i===4){initial.train='Periodic';initial.wires=[true,false,false,true]}
+ if(i===5){initial.angle=30;initial.position='Background'}
+ lessonRun.states[0]={...startState,p:initial,r:[],book:newBook(),sequence:0,origin:'Simulation',track:'Guided',view:0,tab:0,chart:0,table:-1,peak:0,speed:'fast',tools:false,advanced:false,trialSummary:'',trialRows:[],submitted:null,reflection:'',responseNote:''}
+ visitStep(0)
+}
+function clearMark(){
+ document.querySelectorAll('.coachAim').forEach(el=>el.classList.remove('coachAim'))
+}
+function endCourse(jump=true){
+ const c=lessonRun
+ if(!c)return
+ clearTimeout(c.timer);cancelAnimationFrame(c.frame);lessonRun=null
+ if(job)stop()
+ if(busy)endSweep()
+ stage.aim?.(null)
+ if(document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{})
+ delete document.body.dataset.courseView
+ clearMark();ribbon.hidden=true;ribbon.replaceChildren()
+ document.body.classList.remove('inCourse','course3d')
+ loadBench(c.saved)
+ if(jump)goTo('results')
+}
+function courseTarget(s=currentStep()){
+ if(s.patch)return $('seatLead')
+ if(s.id==='bias')return [...$('station').children].find(el=>el.textContent.includes('bias'))
+ return $(s.id)
+}
+function locateStep(scroll=true){
+ const c=lessonRun,s=currentStep()
+ if(!s||c.hint)return
+ if(c.physical){
+  if(scroll)showApparatus()
+  return
+ }
+ const target=job?$('live'):courseTarget()
+ const box=target?.closest('.geometryField,label')||target
+ if(!box)return
+ if(!box.classList.contains('coachAim')){
+  clearMark();box.classList.add('coachAim')
+ }
+ const details=box.closest('details')
+ if(details)details.open=true
+ if(!scroll)return
+ const dest=s.tab!=null||s.id==='plotPick'?$('results'):s.view!=null||['primary','compare','time','scale','ca','cb'].includes(s.id)?$('apparatus'):box
+ const top=ribbon.getBoundingClientRect().height+14
+ const room=innerHeight-top
+ const y=dest.getBoundingClientRect()
+ let offset=scrollY+y.top-top-Math.max(0,(room-y.height)*.36)
+ if(innerWidth>850&&$('work').contains(dest)){
+  const bench=$('work').getBoundingClientRect()
+  offset=scrollY+Math.max(bench.top,y.bottom-room+12)-top
+ }
+ window.scrollTo({top:Math.max($('work').getBoundingClientRect().top+scrollY-top,offset),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
+}
+function visitStep(n,replay=false,paused=false){
+ const c=lessonRun
+ clearTimeout(c.timer);cancelAnimationFrame(c.frame)
+ c.loading=true;stage.aim?.(null)
+ if(job)stop()
+ if(busy)endSweep()
+ if(!c.states[n])c.states[n]=captureBench()
+ c.states.length=n+1
+ Object.assign(c,{n,replay,paused,wrong:false,physical:false,animating:false,elapsed:0,done:false,fired:false,hint:false,finished:false})
+ const step=c.steps[n]
+ document.body.dataset.courseView=step.tab!=null||step.id==='plotPick'?'results':'bench'
+ const saved=c.states[n]
+ loadBench(step.tab==null&&step.id!=='plotPick'?{...saved,view:0}:saved)
+ const s=currentStep()
+ if(i===6&&s.id==='iso')c.sr=data.L.find(([k])=>k==='Intrinsic')?.[1]
+ if(view!==0&&i!==4&&s.view==null){view=0;scene()}
+ if(!stage.aim&&isScope(s)&&view!==2){view=2;scene();drawScreen()}
+ if(s.tab!=null||s.id==='plotPick'){
+  if(s.id==='plotPick')page(0)
+  else if(s.tab!=null&&tab===s.tab)page(s.tab===0?1:0)
+ }
+ if(s.id==='bias'&&!stage.aim)$('shortcuts').open=true
+ if(s.batch)actions()
+ c.loading=false
+ if(c.paused)motion?.freeze(true)
+ ribbon.hidden=false
+ ribbon.innerHTML='<div class="coachText"><div class="coachTop"><b id="coachCount"></b><strong id="coachTitle"></strong><span id="coachStatus" role="status"></span></div><div id="coachAction"></div><div id="coachWhy"></div></div><div id="coachNav"></div><div class="courseLine"><div></div></div>'
+ $('coachCount').textContent=(c.watch?'Watch':replay?'Replay':'Practice')+' · '+(n+1)+' / '+c.steps.length
+ $('coachTitle').textContent=s.title
+ $('coachAction').textContent=s.text
+ $('coachWhy').textContent=s.why
+ if(i===6&&p.iso==='Na-22'&&s.tab===2){
+  const intrinsic=data.L.find(([k])=>k==='Intrinsic')?.[1]
+  $('coachWhy').textContent='Sr-90 intrinsic '+c.sr+'. '+(intrinsic==='—'?'Na-22 is too close to background to resolve. A dash is not zero. A longer count can reduce uncertainty.':'Na-22 intrinsic '+intrinsic+'. Compare the yields and half-lives.')
+ }
+ ribbon.querySelector('.courseLine div').style.width=100*(n+1)/c.steps.length+'%'
+ const nav=$('coachNav')
+ nav.append(btn('coachBack','Previous',()=>visitStep(c.n-1)),
+  btn('coachPlay','Pause',pauseCourse),
+  btn('coachNext','Next',nextStep,'','main'),
+  btn('coachReplay','Replay',()=>visitStep(c.n,true)),
+  btn('coachRestart','Restart',()=>visitStep(0)),
+  btn('coachHint','Tutor',courseHint,'','soft'),
+  btn('coachExit','Exit',()=>endCourse()))
+ if(s.patch)nav.prepend(btn('seatLead','Connect cable',()=>interact('operateCourse'),'','soft'))
+ $('coachBack').disabled=!n
+ $('coachPlay').hidden=!c.watch&&!replay
+ focusStep()
+ refreshCourse()
+ locateStep()
+ if((c.watch||replay)&&!paused)scheduleStep()
+}
+function pauseCourse(){
+ const c=lessonRun
+ c.paused=!c.paused
+ clearTimeout(c.timer);cancelAnimationFrame(c.frame)
+ if(job&&!!job.paused!==c.paused)togglePause()
+ else if(!job)motion?.freeze(c.paused)
+ if(!c.paused){if(c.animating)performOperation(false,true);else scheduleStep()}
+ refreshCourse()
+}
+function nextStep(){
+ const c=lessonRun
+ if(!c.done){
+  if(c.animating){
+   if(!c.paused||!c.watch)return
+   c.animating=false
+  }
+  if(c.watch&&!job){clearTimeout(c.timer);cancelAnimationFrame(c.frame);performOperation(true)}
+  else locateStep()
+  return
+ }
+ if(c.n===c.steps.length-1){
+  if(c.finished){c.watch=false;visitStep(0);return}
+  if(!c.watch){endCourse();return}
+  c.finished=true;refreshCourse();return
+ }
+ visitStep(c.n+1,false,c.paused)
+}
+function courseHint(){
+ const c=lessonRun
+ if(!c.hint){
+  if((c.watch||c.replay)&&!c.paused)pauseCourse()
+  c.lastTab=tab;c.hint=true;clearMark();page(8)
+  $('results').scrollIntoView({block:'start'})
+  $('coachHint').textContent='Return'
+ }else{
+  c.hint=false;page(c.lastTab);$('coachHint').textContent='Tutor';locateStep()
+ }
+ refreshCourse()
+}
+function validSetup(){
+ const s=currentStep(),c=lessonRun
+ const allowed=new Set([s.id==='primary'?'probe':s.id])
+ if(s.id==='bias')allowed.add('biasOff')
+ if(s.id==='kv')allowed.add('centers')
+ if(s.id==='iso'||s.id==='train')allowed.add('source')
+ if(s.id==='train')allowed.add('pulserOff')
+ if(s.patch)allowed.add(i===3?'unplugged':'wires')
+ const before=c.states[c.n].p
+ return Object.keys({...before,...p}).every(k=>allowed.has(k)||JSON.stringify(before[k])===JSON.stringify(p[k]))
+}
+function courseCorrect(){
+ const s=currentStep(),c=lessonRun
+ if(!s||job||busy||c.hint||!validSetup())return false
+ if(s.patch)return i===3?!p.unplugged.includes('disc'):p.wires[s.patch]
+ if(s.batch)return c.fired&&r.length===s.batch.from+s.batch.count
+ if(s.view!=null)return view===s.view
+ if(s.tab!=null)return tab===s.tab
+ if(s.id==='bias')return !p.biasOff
+ if(s.id==='plotPick')return chart===s.value
+ const k=s.id==='primary'?'probe':s.id
+ return p[k]===s.value&&(k!=='distance'||i===5||p.angle===0)
+}
+function refreshCourse(){
+ const c=lessonRun,s=currentStep()
+ if(!c||c.loading||!$('coachStatus'))return
+ if(!c.hint)c.done=courseCorrect()
+ if(c.done)stage.aim?.(null)
+ let automatic=c.watch||c.replay
+ $('coachStatus').textContent=c.finished?'Complete':c.hint?'Tutor':job?(job.paused?'Paused':job.pos+' / '+job.total+' gates'):c.done?'✓ Correct':c.paused?'Paused':automatic||c.animating?'Showing':c.wrong?'Try again':c.physical?'Tap the gold ring':'Your turn'
+ $('coachPlay').textContent=c.paused?'Play':'Pause'
+ $('coachPlay').disabled=c.finished||c.hint
+ $('coachHint').disabled=!!job
+ $('coachNext').disabled=!!job||c.hint||c.replay&&!c.watch||(!c.watch&&!c.done)
+ $('coachNext').textContent=c.finished?'Try it yourself':c.n===c.steps.length-1&&c.done?'Finish':'Next'
+ if(!job&&!c.hint&&!validSetup())$('coachStatus').textContent='Setup changed · Replay to reset'
+ $('coachPlay').hidden=c.finished||!automatic
+ if(c.paused&&!c.hint&&!c.finished&&validSetup())$('coachStatus').textContent='Paused'
+ $('coachStatus').classList.toggle('passed',c.done)
+ $('track').disabled=$('speed').disabled=$('reset').disabled=true
+ if(!c.hint)locateStep(false)
+}
+function scheduleStep(){
+ const c=lessonRun
+ clearTimeout(c.timer)
+ if(c.paused||job||c.finished||c.hint||(!c.watch&&!c.replay))return
+ if(c.done){
+  c.timer=setTimeout(()=>c.watch?nextStep():visitStep(c.n),currentStep().view!=null?6100:currentStep().batch?1950:2750)
+ }else c.timer=setTimeout(()=>performOperation(false),1700)
+}
+function isScope(s){return i===4&&['primary','compare','scale','time','ca','cb'].includes(s.id)}
+function physicalText(s){
+ const k=s.value
+ if(s.patch)return 'Seat the marked coaxial lead. Match OUT to IN.'
+ if(s.view===1)return 'Select the detector for a slow-motion cutaway.'
+ if(s.view===2)return i===4?'Select the oscilloscope to inspect both traces.':'Select the counter to inspect event timing.'
+ const labels={
+  bias:'Enable the HV switch on the GM bias unit.',
+  gate:i>=5?'Use TIME + to increase the gate to 10 s.':'Set the marked timer to 10 s.',
+  run:s.title+' · Press '+(i===1?'RUN 100':i===2?'GATE':i>=5?'AUTO':'START')+'.',
+  distance:'Move the holder to '+k+' cm from the detector window.',
+  angle:'Turn the arms to ±45° without changing their radius.',
+  source:k==='Background'?'Return the source to storage for background counting.':'Transfer the source from storage to the holder.',
+  iso:(p.source==='Background'?'Transfer from storage to the holder · ':'Exchange the mounted source for ')+k+'.',
+  position:k==='Background'?'Return both sources to their case.':'Expose '+(k==='Both'?'both sources':k+' only')+'. Keep both mounts fixed.',
+  kv:i===2?'Step the HV supply down to 800 V.':'Turn the rack bias dial to 900 V.',
+  blv:'Turn the SCA baseline dial to 0.02 V.',
+  train:k==='Random'?'Select DETECTOR for the Co-60 signal.':'Select PULSER to supply regular test pulses.',
+  primary:'Select '+k+' with CH 1. Watch the yellow trace.',
+  compare:'Select '+k+' with CH 2. Watch the cyan trace.',
+  scale:'Turn V/DIV to '+k+' V per division.',
+  time:'Turn µs/DIV to 10 µs per division.',
+  period:'Set the pulse generator period to 40 µs.',
+  ca:'Place cursor A at the 0 µs reference.',
+  cb:'Move cursor B to 40 µs. Check Δt on the scope.'
+ }
+ return labels[s.id]||s.text
+}
+function showApparatus(){
+ const inset=ribbon.getBoundingClientRect().height+14
+ window.scrollTo({top:scrollY+$('work').getBoundingClientRect().top-inset,behavior:'instant'})
+}
+function focusStep(){
+ const c=lessonRun,s=currentStep()
+ if(!c||c.loading)return
+ const physical=s.tab==null&&s.id!=='plotPick'
+ c.physical=!!(physical&&stage.aim&&view===0&&!c.done&&stage.aim(s))
+ if(c.physical)clearMark()
+ ribbon.style.setProperty('--step',c.n)
+ $('coachAction').textContent=c.physical?physicalText(s):s.text
+ $('coachAction').title=s.text
+ if($('seatLead'))$('seatLead').hidden=c.physical
+ document.body.classList.toggle('course3d',!!stage.aim)
+ document.body.style.setProperty('--courseBar',ribbon.offsetHeight+'px')
+}
+function performOperation(instant,resume=false){
+ const c=lessonRun,s=currentStep(),e=courseTarget()
+ if(!c||job||c.hint||c.done||c.animating&&!resume)return
+ if(!s.patch&&!isScope(s)&&(!e||e.disabled)){if(!c.paused)pauseCourse();return}
+ const physical=c.physical&&view===0
+ function commit(){
+  c.animating=false;c.elapsed=0
+  stage.aim?.(null)
+  if(s.patch){
+   if(i===3)p.unplugged=p.unplugged.filter(id=>id!=='disc')
+   else p.wires[s.patch]=true
+   refreshCircuit()
+  }else if(isScope(s)&&view===0){
+   p[s.id==='primary'?'probe':s.id]=s.value
+   clampCursors();scene();update()
+  }else if(s.value===undefined)e.click()
+  else{
+   e.value=s.id==='primary'||s.id==='compare'?probes.indexOf(s.value):s.value
+   e.dispatchEvent(new Event('input',{bubbles:true}))
+   e.dispatchEvent(new Event('change',{bubbles:true}))
+  }
+  refreshCourse()
+  if(job){
+   if(c.paused&&!job.paused)togglePause()
+   return
+  }
+  if(!c.done){c.paused=c.watch||c.replay;refreshCourse();return}
+  if(c.paused)motion?.freeze(true)
+  if(s.tab!=null||s.view!=null||s.id==='plotPick')locateStep()
+  else if(!physical&&innerWidth<=850&&!isScope(s))
+   $('apparatus').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
+  scheduleStep()
+ }
+ if(instant||matchMedia('(prefers-reduced-motion:reduce)').matches||(!physical&&e?.type!=='range')){commit();return}
+ const numeric=typeof s.value==='number'&&typeof p[s.id]==='number'
+ const from=p[s.id],duration=({kv:i===2?2050:1100,source:1550,iso:2350,position:2100,gate:1450,distance:1520,angle:1500})[s.id]||(s.patch?1280:numeric?1100:550)
+ c.animating=true
+ refreshCourse()
+ let previous=performance.now()
+ const tick=now=>{
+  if(lessonRun!==c||c.paused||c.loading)return
+  // Keep a press visible even when software rendering drops a frame.
+  c.elapsed+=Math.max(0,Math.min(110,now-previous))
+  previous=now
+  const t=Math.min(1,c.elapsed/duration)
+  let q
+  if(numeric){
+   const u=s.id==='gate'||s.id==='kv'&&i===2?t:t*t*(3-2*t)
+   let value=from+(s.value-from)*u
+   if(e?.type==='range'){
+    e.value=value;value=Number(e.value)
+    e.dispatchEvent(new Event('input',{bubbles:true}))
+   }else value=+value.toFixed(3)
+   q={...p,[s.id]:value}
+   if(s.id==='distance'||s.id==='angle')showGeometry(q)
+  }
+  if(physical)stage.animateStep?.(t,q)
+  if(t<1)c.frame=requestAnimationFrame(tick)
+  else commit()
+ }
+ c.frame=requestAnimationFrame(tick)
+}
+
+function trainingEvent(event){
+ const c=lessonRun
+ if(!c||c.loading||ribbon.contains(event.target)||c.hint)return
+ if(event.type==='change')c.wrong=true
+ queueMicrotask(()=>{
+  if(lessonRun!==c)return
+  refreshCourse()
+  if(c.done&&!c.watch&&!c.replay&&!job&&currentStep().tab!=null)locateStep()
+ })
+}
+document.addEventListener('click',trainingEvent)
+document.addEventListener('change',trainingEvent)
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&lessonRun&&(lessonRun.watch||lessonRun.replay)&&!lessonRun.paused)pauseCourse()
+})
+
+
 function openExperiment(){
  const j=Math.max(1,Math.min(6,parseInt(location.hash.slice(1))||1))
  if(j!==i||!p)switchTo(j)
@@ -1076,6 +1480,7 @@ window.addEventListener('hashchange',openExperiment)
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog').open&&$('results').classList.contains('expanded'))$('expand').click()})
 openExperiment()
 $('boot')?.remove()
+if(new URLSearchParams(location.search).has('procedure'))requestAnimationFrame(()=>guide())
 $('renderer').hidden=false
 if(!location.search.includes('renderer=2d')){
  // Give the first usable schematic a paint before WebGL initialization.

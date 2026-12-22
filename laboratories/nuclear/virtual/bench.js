@@ -1,3 +1,4 @@
+import {operationRig} from './operation.js'
 import {fixture,center,position,span,dragGeometry} from './geometry.js'
 import {daylight,studioMap} from './studio.js'
 import {instruments} from './instruments.js'
@@ -29,7 +30,11 @@ export function bench(host,click,onMove,gl,onFailure){
  let canvas=renderer.domElement
  canvas.tabIndex=0
  canvas.setAttribute('aria-label','3D apparatus. Arrow keys rotate, plus and minus zoom, Home resets. Use Instrument controls below to operate equipment.')
+ const defaultLabel=canvas.getAttribute('aria-label')
  canvas.onkeydown=e=>{
+  if(director.active&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['Enter',' '].includes(e.key)){
+   e.preventDefault();click('operateCourse');return
+  }
   if(e.altKey||e.ctrlKey||e.metaKey||!['Home','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return
   e.preventDefault()
   if(e.key==='Home'){document.getElementById('home')?.click();return}
@@ -81,7 +86,7 @@ export function bench(host,click,onMove,gl,onFailure){
  }
  let shadowKey=''
  let objects=new T.Group();scene.add(objects)
- let mounts=[],overhead=false,drag=null
+ let emptyHolder,mounts=[],overhead=false,drag=null
  let cut=null,labels=[],moving=[],rig,idx,state,mode='Bench',focus='',target,eye,run=false,flashes=[],dirty=true,last=0
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  function group(parent,x=0,y=0,z=0,name=''){
@@ -183,6 +188,11 @@ export function bench(host,click,onMove,gl,onFailure){
   const stamp=[idx,q.iso,q.source,q.position,q.angle,q.distance,focus].join('|')
   if(stamp!==shadowKey){renderer.shadowMap.needsUpdate=true;shadowKey=stamp}
   rig?.place(q)
+  if(emptyHolder){
+   const [x,,z]=position(idx,q),a=q.angle*Math.PI/180
+   emptyHolder.position.set(x-.254*Math.cos(a),0,z+.254*Math.sin(a))
+   emptyHolder.rotation.y=a
+  }
   document.getElementById('dimension').textContent=q.distance+' cm'
   
   for(let {g,side,points,pin,line} of mounts){
@@ -205,13 +215,28 @@ export function bench(host,click,onMove,gl,onFailure){
   }
   invalidate()
  }
+ let courseShot=null,grip=false,flight
+ const director=operationRig(scene,objects,cam,host,(to,from)=>{
+  focus='';overhead=false;target=to;eye=from;flight={at:performance.now(),start:cam.position.clone(),look:controls.target.clone()};rig?.focus('')
+  if(reduced){cam.position.copy(eye);controls.target.copy(target);eye=null}
+ },invalidate)
+ function aim(s){
+  courseShot=s;director.reset();invalidate()
+  canvas.setAttribute('aria-label',s?s.title+'. Use Enter or Space in practice to operate the marked component. Arrow keys rotate.':defaultLabel)
+  if(mode==='Bench'&&s)return director.aim(idx,state,s)
+  return false
+ }
  function apparatus(){
-  rig=instruments({objects,group,box,cyl,cable,panel,text,shadow,label,knob,socket,screen,visual},idx,state)
+  rig=instruments({training:document.body.classList.contains('inCourse'),objects,group,box,cyl,cable,panel,text,shadow,label,knob,socket,screen,visual},idx,state)
   if(idx===5){
    if(['Both','Sr 1'].includes(state.position))source(-4,-.69,'Sr 1',-1)
    if(['Both','Sr 2'].includes(state.position))source(-4,.69,'Sr 2',1)
   }else if(state.source==='Source on'&&!(idx===4&&state.train==='Periodic'))source(-4,0,'Source')
-  plane.set([1,7].includes(fixture(idx,state))?vec(0,0,1):vec(0,1,0),[1,7].includes(fixture(idx,state))?0:-1.432);rig.init();rig.focus(focus);reposition(state)
+  if([2,3,6].includes(idx)&&state.source!=='Source on'&&document.body.classList.contains('inCourse')){
+   emptyHolder=group(objects,0,0,0,'Source')
+   rig.carrier(emptyHolder,'Source',1)
+  }
+  plane.set([1,7].includes(fixture(idx,state))?vec(0,0,1):vec(0,1,0),[1,7].includes(fixture(idx,state))?0:-1.432);rig.init();rig.focus(focus);reposition(state);if(courseShot)aim(courseShot)
   if(!reduced&&mounts.length){
    const sparks=Array.from({length:6},()=>{
     const o=mesh(objects,new T.SphereGeometry(.066,10,8),new T.MeshBasicMaterial({color:0xffca34}),0,0,0)
@@ -292,13 +317,15 @@ export function bench(host,click,onMove,gl,onFailure){
   cut(.4)
  }
  function clear(){
-  renderer.shadowMap.needsUpdate=true;mounts=[]
+  director.reset()
+  renderer.shadowMap.needsUpdate=true;emptyHolder=null;mounts=[]
   const used=new Set()
   objects.traverse(o=>{if(o.geometry)used.add(o.geometry);if(o.material?.map!==alloy)o.material?.map?.dispose();o.material?.dispose()});objects.clear()
   used.forEach(g=>g.dispose());geometries.clear()
   labels.forEach(x=>x.el.remove());labels=[];moving=[];cut=null;rig=null
  }
  function frame(name=''){
+  flight=null
   renderer.shadowMap.needsUpdate=true;focus=name;rig?.focus(name)
   let aspect=host.clientWidth/host.clientHeight,dist=Math.max(mode==='Bench'?12.1:8.85, (mode==='Bench'?11.92:10.1)/(.495*aspect))
   let a=labels.find(q=>q.el.textContent===name)
@@ -325,7 +352,7 @@ export function bench(host,click,onMove,gl,onFailure){
    cam.aspect=w/h;cam.updateProjectionMatrix()
    renderer.setDrawingBufferSize(w,h,scale)
   }
-  if(reset||resized)frame(focus)
+  if(reset||resized){if(!courseShot||mode!=='Bench')frame(focus);else aim(courseShot)}
  }
  const observer=new ResizeObserver(()=>size(false))
  observer.observe(host)
@@ -345,6 +372,7 @@ export function bench(host,click,onMove,gl,onFailure){
  canvas.addEventListener('pointerdown',e=>{
   start=[e.clientX,e.clientY]
   if(!e.isPrimary||e.button!==0)return
+  grip=director.touches(e)
   const obj=hit(e)
   if(obj?.name.startsWith('tune:')){
    const adjust=click('dial:'+obj.name.slice(5))
@@ -402,6 +430,7 @@ export function bench(host,click,onMove,gl,onFailure){
  canvas.onpointerup=e=>{
   release(e)
   if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>6)return
+  if(grip&&director.active){grip=false;click('operateCourse');return}
   let o=hit(e)
   if(o)click(o.name)
  }
@@ -415,17 +444,22 @@ export function bench(host,click,onMove,gl,onFailure){
   const dt=Math.max(1,Math.min(80,ms-last))
   last=ms
   const blend=1-Math.pow(.8,dt/16.67)
-  if(eye){cam.position.lerp(eye,blend);controls.target.lerp(target,blend);if(cam.position.distanceTo(eye)<.004){cam.position.copy(eye);controls.target.copy(target);eye=null};invalidate()}
+  if(eye&&flight){
+   const u=Math.min(1,Math.max(0,(ms-flight.at)/780)),t=u*u*(3-2*u)
+   cam.position.lerpVectors(flight.start,eye,t);controls.target.lerpVectors(flight.look,target,t)
+   if(u===1){eye=null;flight=null}
+   invalidate()
+  }else if(eye){cam.position.lerp(eye,blend);controls.target.lerp(target,blend);if(cam.position.distanceTo(eye)<.004){cam.position.copy(eye);controls.target.copy(target);eye=null};invalidate()}
   controls.update()
   if(moving.length&&!reduced&&(run||dirty))moving.forEach(f=>f(ms*.00041))
   if(!dirty)return
   if(focus&&mode==='Bench')document.getElementById('dragHint').hidden=true
-  floor.visible=mode==='Bench'&&!focus;renderer.render(scene,cam);dirty=false
+  cam.updateMatrixWorld();director.update();floor.visible=mode==='Bench'&&!focus;renderer.render(scene,cam);dirty=false
   if(firstDraw){firstDraw=false;host.querySelector('.previousRig')?.remove()}
   if(eye)invalidate()
   const distance=document.getElementById('dimension')
   const m=mounts[0]
-  distance.hidden=mode!=='Bench'||focus!==''||!m||[1,7].includes(fixture(idx,state))||host.clientWidth<600||overhead
+  distance.hidden=director.active||mode!=='Bench'||focus!==''||!m||[1,7].includes(fixture(idx,state))||host.clientWidth<600||overhead
   if(!distance.hidden){
    const project=x=>(x+1)*host.clientWidth/2
    const a=vec(m.points.getX(0),1.85,m.points.getZ(0)).project(cam),b=vec(-2.348,1.85,0).project(cam)
@@ -434,6 +468,7 @@ export function bench(host,click,onMove,gl,onFailure){
    distance.style.left=project(a.x)+'px';distance.style.width=w+'px'
    distance.style.top=((1-b.y)*host.clientHeight/2-15)+'px'
   }
+  if(director.active){for(const q of labels)q.el.hidden=true;return}
   let taken=[]
   for(let {el,pos} of [...labels].sort((a,b)=>a.pos.x-b.pos.x)){
    let p=pos.clone().project(cam),x=(p.x+1)*host.clientWidth/2,y=(1-p.y)*host.clientHeight/2
@@ -455,16 +490,22 @@ export function bench(host,click,onMove,gl,onFailure){
   observer.disconnect();viewport?.disconnect()
   canvas.removeEventListener('webglcontextlost',failed)
   document.removeEventListener('visibilitychange',resume)
-  controls.dispose();clear();floor.geometry.dispose();floor.material.dispose()
+  director.dispose();controls.dispose();clear();floor.geometry.dispose();floor.material.dispose()
   key.shadow.dispose();env.dispose();alloy.dispose()
   renderer.dispose()
   if(!gl.isContextLost())renderer.forceContextLoss()
   canvas.remove()
  }
- return {dispose,phase(t){cut?.(t)},set(i,p,m='Bench'){// The display feed and source transforms own these live values.
+ return {dispose,aim,animateStep(t,q){
+   if(q&&mode==='Bench'){
+    if(courseShot?.id==='angle'||courseShot?.id==='distance')reposition(q)
+    rig?.feed({q,records:[],n:null,running:false,elapsed:0})
+   }
+   director.animate(t)
+  },phase(t){cut?.(t)},set(i,p,m='Bench'){// The display feed and source transforms own these live values.
    const {gate,distance,angle,seed,...assembly}=p
-   const stamp=JSON.stringify([i,assembly,m])
-   if(signature===stamp&&idx===i&&mode===m&&state?.source===p.source&&state?.iso===p.iso&&state?.position===p.position){state={...p};invalidate();return}
+   const stamp=JSON.stringify([i,assembly,m,document.body.classList.contains('inCourse')])
+   if(!courseShot&&signature===stamp&&idx===i&&mode===m&&state?.source===p.source&&state?.iso===p.iso&&state?.position===p.position){state={...p};invalidate();return}
    signature=stamp
    let next=idx!==i||mode!==m||p.mount!==state?.mount;if(next){overhead=false;focus=''};idx=i;state={...p};mode=m;host.classList.toggle('internal',m!=='Bench');clear();if(m==='Bench'){apparatus();if(focus&&!labels.some(l=>l.el.textContent===focus))frame()}else inside();size(next);invalidate()},reposition,top(){overhead=!overhead;frame();return overhead},
  feed(v){

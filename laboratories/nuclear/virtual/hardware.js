@@ -1,5 +1,5 @@
 // Bench additions. Axes in scene units. No physical dimensions inferred.
-export function accessories(api,i,p,display,write){
+export function accessories(api,i,p,display,write,isoColor){
  const {group,objects,box,cyl,cable,text,panel,shadow}=api
  const steel=0xa2b1c2,ink=0x15263c,blue=0x145dbc,teal=0x008d91,amber=0xffa121
  const off=p.unplugged?.includes('feed0')
@@ -41,6 +41,7 @@ export function accessories(api,i,p,display,write){
    cyl(bracket,d*.53,.812,.166,.12,.132,steel)
   }
   let bias=group(objects,1.598,1.211,1.23,'inspect:bias')
+  if(api.training){const sw=group(bias,0,.46,0,'gmBias');sw.userData.key=true;box(sw,0,0,0,.47,.133,.39,p.biasOff?0xd87913:0x009676,.028);text(sw,0,0,.2,.385,.095,'HV','#ffffff')}
   box(bias,0,.194,0,.94,.386,.48,ink,.045)
   text(bias,0,.19,.244,.797,.174,p.biasOff||off?'HV OFF':'500 V',p.biasOff||off?'#ffb16b':'#83f6d6')
  }
@@ -92,7 +93,7 @@ export function accessories(api,i,p,display,write){
   box(tray,0,.438,-.41,1.685,.634,.089,blue,.033).rotation.x=-.27
   text(tray,0,.45,-.35,1.397,.124,i===1?'SAMPLE':p.iso,'#ffffff')
   cyl(tray,0,.189,0,.32,.068,ink)
-  if(p.source!=='Source on')cyl(tray,0,.262,0,.265,.116,amber)
+  if(p.source!=='Source on')cyl(tray,0,.262,0,.265,.116,api.training&&i===2?isoColor(p.iso):amber).userData.stored=p.iso
   if(i===1)cyl(tray,.584,.286,0,.174,.219,steel)
  }
 }
