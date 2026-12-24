@@ -448,3 +448,175 @@ label.coachAim,.geometryField.coachAim,#live.coachAim{background:#eaf6ff}
  .inCourse.course3d #work .rig .scene{height:calc(100dvh - var(--courseBar,95px) - 22px)}
 }
 
+
+/* A compact instruction above the working bench, including the 2D fallback. */
+.inCourse #coach:not([hidden]){top:0;gap:6px 14px;padding:10px 14px 13px;align-items:center;margin-bottom:10px}
+.inCourse .coachText{flex:1 1 410px;min-width:0}
+.inCourse #coachNav{gap:4px}
+.inCourse #coachNav button{padding-inline:8px}
+#coachKind{font-size:12px;font-weight:600;color:#48617b}
+#coachKind::before{content:"· ";color:#8395aa}
+#coachAction{font-size:14px;line-height:1.35}
+.inCourse #coachWhy{font-size:12px;line-height:1.32}
+.inCourse #coachAlt{color:#1659ae;background:#eef5ff}
+.inCourse #coachStatus{font-variant-numeric:tabular-nums}
+.inCourse #coachStatus.passed{background:#d7f5e9;color:#006047}
+.inCourse #apparatus,.inCourse #results,.inCourse #acquisition{scroll-margin-top:calc(var(--courseBar,140px) + 10px)}
+.inCourse #stage canvas:focus-visible{outline:2px solid #4083df;outline-offset:-3px}
+.inCourse:not(.course3d) #work{display:flex;flex-direction:column}
+.inCourse:not(.course3d) #apparatus,.inCourse:not(.course3d) #acquisition{width:100%;min-width:0}
+.inCourse:not(.course3d) #acquisition{max-width:900px;align-self:center}
+.inCourse:not(.course3d) #work .rig .scene{height:clamp(290px,min(49vw,calc(100dvh - var(--courseBar,125px) - 64px)),790px);min-height:0;flex:none}
+.inCourse:not(.course3d) #work .rig .scene[data-view="2"]{height:auto;min-height:490px}
+.inCourse .scene[data-view="2"] #screen{overflow:auto}
+.inCourse .scene[data-view="2"] #screen[hidden]{display:none}
+.inCourse.benchExpanded .shell,:fullscreen .inCourse .shell{width:99%;max-width:none}
+.inCourse.benchExpanded header,.inCourse.benchExpanded #title,.inCourse.benchExpanded #nav,.inCourse.benchExpanded .quickJump{display:none}
+.inCourse #coachCount{white-space:nowrap}
+@media(max-width:970px){
+ .inCourse #coach:not([hidden]){padding:8px 10px 10px;gap:4px}
+ .inCourse #coachNav button{padding:4px 6px;font-size:12px;min-height:34px}
+ .inCourse .coachText{flex-basis:100%}
+ .inCourse #coachNav{width:100%;justify-content:flex-start}
+ .inCourse #coachStatus{margin-left:auto}
+ .inCourse #coachNav #coachExit{margin-left:auto}
+}
+@media(max-width:610px){
+ .inCourse #coachWhy{display:none}
+ .inCourse #coachNav{justify-content:space-between;gap:2px}
+ .inCourse #coachNav button{padding:4px 5px;min-height:35px}
+ .inCourse .coachTop{gap:3px 6px}
+ .inCourse #coachTitle{order:3;flex-basis:100%;font-size:14px}
+ .inCourse #coachAction{margin:2px 0;font-size:13px}
+ .inCourse #coachKind,.inCourse #coachStatus,.inCourse #coachCount{font-size:11px}
+ .inCourse #coachKind::before{content:none}
+ .inCourse #coachStatus{margin-left:0}
+ .inCourse #coach:not([hidden]){padding-inline:7px}
+ .inCourse #coachNav #coachExit{top:3px}
+ .inCourse #coachNav button{font-size:clamp(11px,3.1vw,12px)}
+ .inCourse:not(.course3d) #work .rig .scene{height:clamp(292px,82vw,430px)}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .inCourse #coach:not([hidden]){display:grid;grid-template-columns:1fr auto;padding:5px 8px 8px}
+ .inCourse #coachWhy,.inCourse #coachKind{display:none}
+ .inCourse #coachNav{max-width:320px}
+ .inCourse:not(.course3d) #work .rig .scene{height:calc(100dvh - var(--courseBar,100px) - 22px)}
+}
+.inCourse.benchExpanded #work .rig .scene,:fullscreen .inCourse #work .rig .scene{height:calc(100dvh - var(--courseBar,140px) - 24px)}
+@media(max-width:610px) and (orientation:portrait){
+ .inCourse:not(.course3d) #stage canvas{transform-origin:left center}
+ .inCourse:not(.course3d) #stage canvas[data-side=left]{transform:scaleX(2)}
+ .inCourse:not(.course3d) #stage canvas[data-side=right]{transform:translateX(-100%) scaleX(2)}
+}
+@media(max-width:610px) and (orientation:portrait) and (prefers-reduced-motion:no-preference){
+ .inCourse:not(.course3d) #stage canvas{transition:transform .38s ease-in-out}
+}
+
+/* Component inspection uses the existing equipment dialog. */
+#inspectPart{color:#1253a7;background:#f6fbff;border:1px solid #a7c8ed;font-weight:650}
+#inspectPart[aria-pressed=true]{color:white;background:#095bb8;border-color:#0756ad}
+.scene:has(#stage[data-inspect]){outline:2px solid #2881d3;outline-offset:-2px}
+#stage[data-inspect] :is(canvas,.pin){cursor:help!important}
+#stage[data-inspect] #dimension{pointer-events:auto;cursor:help;z-index:2}
+#apparatus:has(#stage[data-inspect]) .geometryField{cursor:help}
+#apparatus:has(#stage[data-inspect]) .geometryField input{pointer-events:none}
+.inspectField{outline:2px solid #0874e4;outline-offset:3px;border-radius:8px}
+#spot{position:absolute;pointer-events:none;width:43px;height:43px;border:3px solid #0874e4;box-shadow:0 0 0 2px white,inset 0 0 0 2px white,0 0 0 8px #0689ff27;transform:translate(-50%,-50%);border-radius:50%;z-index:6}
+#partInfo .partModel{font-size:12px;color:#416181;font-weight:600}
+#partInfo .selectedControl{background:#e8f3ff;padding:8px 11px;border-radius:9px;color:#094885}
+#partInfo .partSetting{font-variant-numeric:tabular-nums;color:#116858}
+#partsGrid .partScience{border-top:1px solid #dfe9f5;margin-top:9px;padding:0 0 2px;background:transparent}
+#partsGrid .partScience summary{padding:10px 0 4px;color:#144d8f;font-size:14px;font-weight:650;cursor:pointer}
+#partsGrid .partScience b{display:block;font-size:12px;margin-top:10px;color:#486279}
+#partsGrid .partScience p{margin:3px 0 8px}
+#partsGrid .partScience a{display:block;font-size:13px;padding:5px 0;color:#1555ad}
+#partsGrid.inspectOnly{display:block}
+#partsGrid.inspectOnly #partList,.inspectOnly+#resources[hidden]{display:none}
+#partsGrid.inspectOnly #partSelect{display:block;width:100%;margin-bottom:9px;font-size:15px;font-weight:650;color:#0f3569;background-color:#edf6ff}
+#partInfo .partModel{display:block;letter-spacing:.01em;text-transform:none;line-height:1.4}
+#partsGrid:not(.inspectOnly) #partActions:not(:empty)::before{content:'Operate';font-size:12px;font-weight:650;color:#40597a}
+dialog:has(#partsGrid.inspectOnly){max-width:min(94vw,386px);padding:18px;max-height:88dvh;overscroll-behavior:contain}
+dialog:has(.inspectOnly)::backdrop{background:rgba(17,49,83,.12);backdrop-filter:none}
+dialog:has(.inspectOnly) #modalTitle{font-size:18px}
+dialog:has(.inspectOnly) #partActions{flex-wrap:wrap;gap:6px;margin:12px 0 0}
+dialog:has(.inspectOnly) #partActions button{padding:7px 9px;font-size:13px}
+dialog[data-side=left]:has(.inspectOnly){margin-left:2vw}
+dialog[data-side=right]:has(.inspectOnly){margin-right:2vw}
+@media(max-width:740px){
+ dialog[data-side]:has(.inspectOnly){max-height:49dvh;padding:14px}
+ dialog[data-side=top]:has(.inspectOnly){margin-top:1dvh}
+ dialog[data-side=bottom]:has(.inspectOnly){margin-bottom:1dvh}
+}
+@media(max-width:520px){
+ .sceneFoot{gap:4px}
+ .sceneFoot #equip{font-size:0;gap:0;min-width:32px;justify-content:center;padding:6px}
+ .sceneFoot #equip svg{display:inline;width:16px;height:16px}
+ .sceneFoot #overhead{padding-inline:5px}
+ .sceneFoot .tools button{min-width:27px}
+}
+
+/* Physics overlay shares the bench, transport, and instrument readout. */
+#views #followPhysics{color:#0b639c;white-space:nowrap}
+#views #followPhysics[aria-pressed=true]{color:white;background:#135dc9}
+#physicsLayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#work #apparatus.flowing .scene{height:clamp(260px,min(36vw,38dvh),390px);min-height:0;flex:none}
+.flowing #inset,.flowing #dragHint,.flowQuiet #stage .pin,.flowQuiet #dimension{display:none!important}
+#apparatus:fullscreen{overflow:auto;background:white}
+#physicsDock{background:white;padding:10px 15px 8px;color:#193451;font-size:13px;border-top:1px solid #d8e6f5;min-width:0}
+#physicsDock>*{max-width:850px;margin-inline:auto}
+.flowHead,.flowTools,#flowIntro,#processSteps,#photonControls{display:flex;align-items:center;gap:5px}
+#processSteps{overflow-x:auto;scrollbar-width:thin;position:relative;flex:1;padding:2px}
+#processSteps button,.flowTools button,#exitPhysics,#photonControls select{flex:none;white-space:nowrap;color:#36516d;font-size:12px;font-weight:600;border-radius:8px;padding:6px 9px;min-height:32px}
+#processSteps button:hover,.flowTools button:hover,#exitPhysics:hover{background:#f0f6ff}
+#processSteps button[aria-pressed=true],.flowTools button[aria-expanded=true]{background:#e1eeff;color:#0e53bc}
+#exitPhysics{font-size:20px;line-height:1}
+#processInfo{background:#f6faff;border:1px solid #deebfa;border-radius:12px;margin-top:6px;overflow:hidden}
+#flowIntro{justify-content:space-between;padding:8px 12px 3px;line-height:1.4;color:#34608e;font-size:12px}
+#processKind{color:#006f68}
+#flowCount{font-variant-numeric:tabular-nums;text-align:right}
+#processArt{width:100%;height:auto;max-width:585px;display:block;margin:auto}
+#processData{text-align:center;color:#184c86;font-size:12px;line-height:1.4;padding:4px 6px 8px;font-weight:600}
+#photonControls{justify-content:center;flex-wrap:wrap;padding:3px}
+#photonControls select{padding:4px;background:white;border:1px solid #cddff4;max-width:98%}
+#photonControls[hidden],#photonControls select[hidden]{display:none}
+#processStory{line-height:1.45;margin-block:9px 0}
+.flowTools{margin-top:6px;flex-wrap:wrap;justify-content:center;gap:4px 14px}
+.flowTools label{display:flex;gap:4px;font-size:12px;align-items:center;cursor:pointer;min-height:31px}
+.flowTools input{width:15px;height:15px;margin:0;accent-color:#145eca}
+.flowTools button{color:#1057af}
+#processTheory{font-size:13px;line-height:1.6;background:#f1f7ff;padding:10px;border-radius:9px;white-space:pre-line}
+#apparatus{scroll-margin-top:8px}
+@media(max-width:1120px){#followPhysics span{display:none}}
+@media(max-width:690px){
+ .sceneBar #dragHint{display:none}
+ #work #apparatus.flowing .scene{height:clamp(215px,53vw,265px)}
+ #physicsDock{padding:6px 9px}
+ #flowIntro{font-size:11px;padding:6px}
+ .flowTools{gap:3px 8px}
+ .flowTools button{padding:4px}
+ #photonControls select{font-size:11px}
+}
+@media(max-width:430px){
+ #views.seg button{padding-inline:5px}
+ .sceneBar #status{max-width:84px;font-size:10px;line-height:1.25}
+ .scene[data-view="2"] #screen{padding-top:60px}
+ .flowTools{gap:2px 6px}
+ #physicsDock .motionBar button{padding:4px}
+}
+@media(max-width:355px){.sceneBar #status{display:none}.sceneBar{justify-content:flex-end}}
+
+/* Keep whole stage names visible on compact benches. */
+#processSteps{flex-wrap:wrap;overflow:visible;gap:2px 4px}
+.flowHead{align-items:flex-start}
+@media(max-width:920px){
+ #processSteps button{font-size:11.5px;padding-inline:6px}
+ #processSteps{gap:1px 2px}
+ #exitPhysics{padding-inline:6px}
+}
+/* Reserve touch space for the bottom row of the schematic electronics rack. */
+@media(max-width:760px){
+ .scene[data-experiment="4"][data-view="0"] #stage[data-renderer="2d"],
+ .scene[data-experiment="4"][data-view="0"] #stage[data-renderer="2d"] ~ #physicsLayer{top:18px;bottom:35px;height:calc(100% - 53px)}
+ .scene[data-experiment="4"][data-view="2"] #screen .chain+.chart{height:185px!important}
+ .scene[data-experiment="4"][data-view="2"] #screen{padding-top:60px}
+}

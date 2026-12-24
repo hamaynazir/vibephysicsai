@@ -26,7 +26,8 @@ for(let i=1;i<=6;i++)test('Visual procedure '+i+' · manual order and complete g
    assert.equal(p.distance,3)
    assert.ok(part.every(t=>t[0]===p.iso))
    assert.equal(part[0][1],.02)
-   assert.deepEqual(part.map(t=>t[2]),Array(165).fill('gross').concat(Array(165).fill('background')))
+   assert.equal(count,165)
+   assert.ok(part.every(t=>t[2]===(p.source==='Source on'?'gross':'background')))
   }
   if(i===4)assert.deepEqual([p.period,p.time,p.cb-p.ca],[40,10,40])
   if(i===5){
@@ -106,3 +107,18 @@ test('A paused or replayed transfer leaves both horizontal holders fixed',()=>{
  rig.dispose()
 })
 
+test('Spectroscopy removes each source before its matched background',()=>{
+ const series=protocol(3).filter(s=>s.batch||s.id==='source'||s.id==='iso')
+ assert.deepEqual(series.map(s=>s.batch?.from??s.value),[0,'Background',165,'Co-60',330,'Background',495])
+})
+test('Electronics probes each output before connecting the next stage',()=>{
+ const order=protocol(4).filter(s=>s.patch||s.id==='primary'||s.id==='compare')
+ assert.deepEqual(order.slice(0,6).map(s=>s.patch??s.value),['Attenuated PRE','Preamp',1,'Unipolar','Bipolar',2])
+})
+test('Every procedure keeps a prompt and reason for each action',()=>{
+ for(const i of [1,2,3,4,5,6]){
+  const steps=protocol(i)
+  assert.equal(steps.length,[0,8,10,18,21,14,14][i])
+  for(const s of steps)assert.ok(s.title&&s.text&&s.why)
+ }
+})

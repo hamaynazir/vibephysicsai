@@ -1,3 +1,19 @@
+# V4.2.3 — final local review, 24 December 2026
+
+- Kept the example gamma pulse consistent between the spectrum marker and caption. SCA counts now stay with the selected gate even when another window would accept that pulse.
+- Clarified background and ADC overflow labels. Corrected illustrated miss paths and the signs for single-source dead-time positions.
+- Matched the PMT gain response and particle colors in the two cutaways. Cleared overlapping text on compact screens.
+- Recorded 148 passing automated checks and 48 screenshots. See [final acceptance](FINAL_ACCEPTANCE_V4.2.3.md) for scope, procedures and limits.
+
+## V4.2.3 — initial local review
+
+- Added Follow the Physics to the existing bench, with 41 default stages across six experiments and a detector-input branch for electronics.
+- Linked equipment inspection, demonstrations, guided steps and the local tutor to the same read-only physics views. Playback does not advance acquisition.
+- Distinguished retained arrival times, full gate totals, derived rates and conceptual tracks. Added selectable gamma lines and scattering angles.
+- Added 10 model and integration checks in process.test.js. See the [local screenshots and verification notes](review423/).
+
+---
+
 # V4.2 — 22 December 2026
 
 - Added 81 guided steps across the existing six experiments, including 58 animated apparatus operations.

@@ -10,7 +10,7 @@ export function cutawayText(i,p,t){
  if([1,5,6].includes(i))return t<.24?'Ionization in the fill gas':t<.57?'Electrons avalanche toward the anode':t<.84?'Positive ions drift toward the cathode':'Discharge quenched · sensitivity returns'
  return t<.24?'Scintillation light in NaI(Tl)':t<.35?'Photocathode releases electrons':t<.89?'Electron multiplication at the dynodes':'Charge collected at the anode'
 }
-function tools(c,H){
+export function tools(c,H){
  const g=c.getContext('2d')
  g.setTransform(c.width/760,0,0,c.height/H,0,0)
  g.fillStyle='#f6faff';g.fillRect(0,0,760,H)
@@ -43,7 +43,7 @@ export function eventChart(c,window,time,tau,hide=false,i=0,q){
    g.lineTo(32+j,y(amp*t*t*Math.exp(2-t)/4))
   }
   g.strokeStyle=blue;g.lineWidth=3;g.stroke()
-  text(i===2?'Model peak  '+fmt(amp,3)+' relative':'Example pulse  '+fmt(amp,3)+' V',346,28,blue,19)
+  text(i===2?'Example peak  '+fmt(amp,3)+' relative':'Example pulse  '+fmt(amp,3)+' V',346,28,blue,19)
   text(i===2?'Threshold  '+lo:q.mode+'  '+fmt(lo,4)+' – '+fmt(hi,4)+' V',346,57,amber,18)
   g.translate(0,78)
  }
@@ -70,7 +70,7 @@ export function eventChart(c,window,time,tau,hide=false,i=0,q){
  if(!events.length)text('No timed events',380,118,ink,23,'center')
  return now
 }
-export function timeline(c,i,p,r,practical){
+export function timeline(c,i,p,r,practical,examplePeak=null){
  const v=displayState(i,p,r),gate=v.last
  const timed=eventWindow(gate,p.gate,i===5&&practical)
  const e=i===6?flowRates(p):null,s=i===4?signal(p):null
@@ -123,7 +123,7 @@ export function timeline(c,i,p,r,practical){
    dot(x,fn(t),6,blue)
    text(['PRE output','Shaper · limits','Logic output'][k],38,26,ink,20)
    text(fmt(s.pulse(t*duration)[idx]*1000,1)+' mV',375,26,blue,20,'center')
-   text(s.counted?'Accepted':'Vetoed',720,26,s.counted?teal:amber,20,'right')
+   text(s.counted?'Accepted':s.pass?'Lead open':'Vetoed',720,26,s.counted?teal:amber,20,'right')
    text('0',38,217);text(fmt(duration)+' μs',720,217,ink,18,'right')
    return 'Same input pulse · '+fmt(t*duration,3)+' μs after arrival · independent vertical scales'
   }
@@ -158,9 +158,9 @@ export function timeline(c,i,p,r,practical){
    if(!spectrum.length)return 'Acquire a spectrum for the selected exposure'
    if(simultaneous)return '256 channels acquired simultaneously · '+fmt(p.gate*frame/128,3)+' / '+p.gate+' s · '+[...rows.values()].reduce((a,b)=>a+b,0)+' counts'
    if(mca)return 'Channel inspection · no common timestamp history'
-   const peak=(energies[p.iso][1]+18)*pulseScale(p)/470
+   const peak=examplePeak??(energies[p.iso][1]+18)*pulseScale(p)/470
    const pass=peak>=mark&&peak<mark+p.window
-   return 'Scan replay · '+n+' of '+spectrum.length+' gates'+(n&&!practical&&p.source==='Source on'?' · '+fmt(peak,3)+' V peak center '+(pass?'inside':'outside')+' window':'')
+   return 'Scan replay · '+n+' of '+spectrum.length+' gates'+(n&&!practical&&p.source==='Source on'?' · '+fmt(peak,3)+(examplePeak==null?' V peak center ':' V example ')+(pass?'inside':'outside')+' window':'')
   }
   if(i===5){
    const a=gate?.row.at(-1),b=gate?.lost

@@ -35,9 +35,9 @@ export function accessories(api,i,p,display,write,isoColor){
   // Clamp, rod and case saddle on the logger stand.
   let bracket=group(objects,2.9,0,.24,'inspect:small')
   box(bracket,0,.51,.03,1.03,.42,.26,blue,.044)
-  cyl(bracket,0,.55,.214,.071,1.088,steel,'x')
+  cyl(bracket,0,.55,.214,.071,1.088,steel,'x').userData.part='rod'
   for(let d of [-1,1]){
-   box(bracket,d*.53,.54,.148,.13,.51,.3,ink,.023)
+   box(bracket,d*.53,.54,.148,.13,.51,.3,ink,.023).userData.part='jaw'
    cyl(bracket,d*.53,.812,.166,.12,.132,steel)
   }
   let bias=group(objects,1.598,1.211,1.23,'inspect:bias')
@@ -79,8 +79,9 @@ export function accessories(api,i,p,display,write,isoColor){
  if(i===5||i===6){
   let g=group(objects,i===5?4.24:3.75,0,1.834,'inspect:bias')
   pad(g,1.62,.876)
-  cyl(g,-.456,.29,0,.245,.234,steel);cyl(g,-.456,.419,0,.213,.036,ink)
-  text(g,-.456,.447,0,.318,.131,'CAP','#bfe2ff',true)
+  const cover=group(g);cover.userData.part='cap'
+  cyl(cover,-.456,.29,0,.245,.234,steel);cyl(cover,-.456,.419,0,.213,.036,ink)
+  text(cover,-.456,.447,0,.318,.131,'CAP','#bfe2ff',true)
   box(g,.306,.195,0,.834,.052,.615,ink,.022)
   text(g,.306,.226,0,.734,.202,p.biasOff||off?'OFF':'500 V','#7ef6cb',true)
   text(g,.306,.226,-.206,.735,.105,'BIAS','#f3faff',true)
@@ -89,12 +90,13 @@ export function accessories(api,i,p,display,write,isoColor){
  // Storage slot for single-source configurations.
  if(i===1||i===2||i===4&&!test){
   let tray=group(objects,i===4?-3.57:-3.45,0,i===1?1.1:i===2?1.79:-1.65,'expose')
+  tray.userData.part='case'
   pad(tray,1.74,.891)
   box(tray,0,.438,-.41,1.685,.634,.089,blue,.033).rotation.x=-.27
   text(tray,0,.45,-.35,1.397,.124,i===1?'SAMPLE':p.iso,'#ffffff')
   cyl(tray,0,.189,0,.32,.068,ink)
   if(p.source!=='Source on')cyl(tray,0,.262,0,.265,.116,api.training&&i===2?isoColor(p.iso):amber).userData.stored=p.iso
-  if(i===1)cyl(tray,.584,.286,0,.174,.219,steel)
+  if(i===1)cyl(tray,.584,.286,0,.174,.219,steel).userData.part='cap'
  }
 }
 

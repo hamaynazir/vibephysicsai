@@ -217,7 +217,7 @@ export function bench(host,click,onMove,gl,onFailure){
  }
  let courseShot=null,grip=false,flight
  const director=operationRig(scene,objects,cam,host,(to,from)=>{
-  focus='';overhead=false;target=to;eye=from;flight={at:performance.now(),start:cam.position.clone(),look:controls.target.clone()};rig?.focus('')
+  focus='';overhead=false;target=to;eye=from;flight={at:performance.now(),start:cam.position.clone(),look:controls.target.clone(),duration:Math.min(860,320+52*Math.max(cam.position.distanceTo(from),controls.target.distanceTo(to)))};rig?.focus('')
   if(reduced){cam.position.copy(eye);controls.target.copy(target);eye=null}
  },invalidate)
  function aim(s){
@@ -290,7 +290,7 @@ export function bench(host,click,onMove,gl,onFailure){
   })
   cut=t=>{
    track.visible=!state.offline&&!(idx===4&&state.train==='Periodic')
-   const gain=idx===4?1:voltage(state.kv,state.threshold,idx===2?state.amp:state.amplification).gain
+   const gain=gm||idx===4?1:voltage(state.kv,state.threshold,idx===2?state.amp:state.amplification).gain
    particles.forEach((o,j)=>{
     const a=j*2.4
     if(gm){
@@ -303,7 +303,7 @@ export function bench(host,click,onMove,gl,onFailure){
      const light=t<.28
      const u=Math.max(0,Math.min(1,(t-.28-j*.001)/.67))
      const x=light?-2.78+t/.28*1.08:-1.69+u*4.99
-     o.material.color.set(light?0x0ab6ef:0xfb8a0d)
+     o.material.color.set(light?0x009886:0x1566df)
      o.position.set(x,light?.54*Math.cos(a)*t/.28:-.39*Math.cos(Math.PI*(x+1.36)/.617)+.07*Math.cos(a),.28*Math.sin(a))
      o.visible=light||u<1&&j<1+gain*49*u*u
     }
@@ -341,7 +341,7 @@ export function bench(host,click,onMove,gl,onFailure){
   if(reduced||!cam.position.z||software){cam.position.copy(eye);controls.target.copy(target);eye=null}
   invalidate()
  }
- controls.addEventListener('start',()=>{eye=null});controls.addEventListener('change',()=>invalidate())
+ controls.addEventListener('start',()=>{eye=null});controls.addEventListener('change',()=>{invalidate();if(host.parentNode.querySelector('#physicsLayer'))host.dispatchEvent(new Event('benchcamera'))})
  function size(reset=true){
   const w=host.clientWidth,h=host.clientHeight
   if(w*h===0)return
@@ -362,14 +362,27 @@ export function bench(host,click,onMove,gl,onFailure){
   let b=canvas.getBoundingClientRect()
   ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},cam)
  }
- function hit(e){
+ function hit(e,reading=false){
   pointer(e)
   function visible(o){return !o||o.visible&&visible(o.parent)}
   let o=ray.intersectObjects(objects.children,true).find(q=>q.object.type==='Mesh'&&q.object.material.depthWrite&&visible(q.object))?.object
+  if(reading){
+   let detail=''
+   for(;o&&o!==objects;o=o.parent){
+    const d=o.userData
+    if(d.display)detail='Display · read the current value and units on the panel.'
+    if(d.connector)detail='Connector · check the matched cable and terminal before use.'
+    if(d.stored)return {key:d.stored==='Sr 1'||d.stored==='Sr 2'?d.stored:idx===1?'Source':d.stored}
+    if(d.part)return {key:d.part==='Source'?'Source':'inspect:'+d.part,detail}
+    if(o.name)return {key:o.name,detail}
+   }
+   return null
+  }
   while(o&&!o.name)o=o.parent
   return o
  }
  canvas.addEventListener('pointerdown',e=>{
+  if(host.dataset.inspect){start=null;grip=false;return}
   start=[e.clientX,e.clientY]
   if(!e.isPrimary||e.button!==0)return
   grip=director.touches(e)
@@ -395,6 +408,7 @@ export function bench(host,click,onMove,gl,onFailure){
    if(turn.moved||Math.abs(dy)>=4){turn.moved=true;turn.adjust(dy,false)}
    return
   }
+  if(host.dataset.inspect&&!drag)return
   if(!drag&&e.pointerType==='mouse'&&!e.buttons){
    if(e.timeStamp-hoverTime<30)return
    hoverTime=e.timeStamp
@@ -445,7 +459,7 @@ export function bench(host,click,onMove,gl,onFailure){
   last=ms
   const blend=1-Math.pow(.8,dt/16.67)
   if(eye&&flight){
-   const u=Math.min(1,Math.max(0,(ms-flight.at)/780)),t=u*u*(3-2*u)
+   const u=Math.min(1,Math.max(0,(ms-flight.at)/flight.duration)),t=u*u*(3-2*u)
    cam.position.lerpVectors(flight.start,eye,t);controls.target.lerpVectors(flight.look,target,t)
    if(u===1){eye=null;flight=null}
    invalidate()
@@ -496,7 +510,20 @@ export function bench(host,click,onMove,gl,onFailure){
   if(!gl.isContextLost())renderer.forceContextLoss()
   canvas.remove()
  }
- return {dispose,aim,animateStep(t,q){
+ // Project the actual source positions and rack faces into the bench overlay.
+ function route(){
+  const pt=(...xyz)=>{const a=vec(...xyz).project(cam);return [(1+a.x)/2,(1-a.y)/2]}
+  const up=fixture(idx,state)===7,h=idx===1?2.74:1.432
+  const face=pt(...center(fixture(idx,state))),rear=up?pt(-2.33,5.46,0):pt(.24,h,0)
+  const rack=objects.getObjectByName('NIM rack'),steps=[]
+  if(rack)for(const part of ['pre','amp','window','count']){
+   const m=rack.children.find(o=>o.userData.part===part)
+   if(m)steps.push(pt(...m.localToWorld(vec(0,1.35,1.1)).toArray()))
+  }
+  const tail=idx===1?[pt(2.86,.6,1.05)]:idx===2?[pt(1.64,2.26,1),pt(4,1.25,1)]:idx===3&&state.mode==='MCA'?[pt(1.53,.85,.8),pt(3.7,1.38,0)]:idx>=5?[pt(idx===5?1.1:.82,.86,.05)]:steps
+  return {sources:mounts.filter(m=>m.g.visible).map(m=>pt(m.points.getX(0),m.points.getY(0),m.points.getZ(0))),face,rear,tail,pulser:pt(-2.79,.734,.848),scope:pt(3.44,1.41,.41)}
+ }
+ return {dispose,aim,route,pick:e=>hit(e,true),animateStep(t,q){
    if(q&&mode==='Bench'){
     if(courseShot?.id==='angle'||courseShot?.id==='distance')reposition(q)
     rig?.feed({q,records:[],n:null,running:false,elapsed:0})

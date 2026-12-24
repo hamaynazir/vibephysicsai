@@ -55,7 +55,7 @@ export function prefix(events,time){
 }
 
 // Shared transport for explanatory views and event replay. No simulation RNG.
-export function player(host,{seconds=8,paint,auto=true,loop=false,start,steps=[],label='Illustration',id='playMotion'}){
+export function player(host,{seconds=8,paint,auto=true,loop=false,start,steps=[],label='Illustration',id='playMotion',onFinish}){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  host.innerHTML='<div class="motionBar"><button class="soft" data-back aria-label="Previous step">‹</button><button class="main" id="'+id+'">Play</button><button class="soft" data-next aria-label="Next step">›</button><input type="range" min="0" max="10000" step="1" aria-label="Playback position"><select aria-label="Playback speed for animation"><option>0.25×</option><option>0.5×</option><option selected>1×</option><option>2×</option></select><button data-restart class="soft" aria-label="Replay from start">↺</button></div>'
  const find=s=>host.querySelector(s),play=find('#'+id),slider=find('input'),speed=find('select')
@@ -74,6 +74,7 @@ export function player(host,{seconds=8,paint,auto=true,loop=false,start,steps=[]
   if(t>=1){if(loop)t%=1;else{t=1;running=false}}
   draw()
   if(running)raf=requestAnimationFrame(tick)
+  else if(t===1)onFinish?.()
  }
  function seek(v,run=false){
   cancelAnimationFrame(raf);last=0

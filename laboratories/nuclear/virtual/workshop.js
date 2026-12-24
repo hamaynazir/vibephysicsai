@@ -1,5 +1,6 @@
 import {player} from './playback.js'
 import {timeline} from './timeline.js'
+import {describePart,explainIn,inspectionSet} from './inspection.js'
 import {inventory,openLinks} from './inventory.js'
 import {drawPart} from './parts.js'
 import {modal,close,$,btn,download} from './ui.js'
@@ -18,11 +19,24 @@ export function check(i,p){
  if(i===4){if(!p.power)missing.push('NIM power');p.wires.forEach((v,k)=>{if(!v)missing.push(['Input','Preamp output','Amplifier output','Logic output'][k])})}
  return missing
 }
-export function partsPanel(i,p,db,act,rebuild,references,locked,practical,initial){
- const set=inventory(i,p,db)
+export function partsPanel(i,p,db,act,rebuild,references,locked,practical,initial,inspect={}){
+ const reading=!!inspect.reading
+ const set=reading?inspectionSet(i,p,db):inventory(i,p,db)
  let selected=set.some(x=>x.id===initial)?initial:set[0].id,yaw=-.42,tilt=.31,zoom=1
- modal('Apparatus · '+(i===3?p.mode:i===4?(p.train==='Periodic'?'Test pulser':'Detector input'):'Station '+i),
+ modal(reading?'Equipment inspector':'Apparatus · '+(i===3?p.mode:i===4?(p.train==='Periodic'?'Test pulser':'Detector input'):'Station '+i),
  '<div id="partsGrid"><div id="partList"></div><section><select id="partSelect" aria-label="Select component"></select><div class="partStage"><canvas id="solid" width="720" height="340" aria-label="Rotatable illustrative component"></canvas><div id="partTools"></div></div><div id="partInfo"></div><div class="modalActions" id="partActions"></div></section></div><div class="modalActions" id="resources"></div>')
+ const grid=$('partsGrid')
+ const dlg=grid.closest('dialog')
+ if(reading){
+  grid.classList.add('inspectOnly')
+  const d=document.createElement('details')
+  d.className='partScience'
+  d.innerHTML='<summary>Inspect model</summary>'
+  const panel=grid.querySelector('.partStage')
+  d.append(panel);$('partInfo').after(d)
+  grid.querySelector('section').prepend($('partSelect'))
+  $('resources').hidden=true
+ }
  const draw=()=>drawPart($('solid'),set.find(x=>x.id===selected),yaw,tilt,zoom)
  const action=(id,title,fn)=>btn(id,title,fn,null,'soft')
  const choose=id=>{
@@ -31,8 +45,19 @@ export function partsPanel(i,p,db,act,rebuild,references,locked,practical,initia
   for(let el of $('partList').children)el.setAttribute('aria-pressed',el.id==='part-'+id)
   draw()
   const lead=leads.includes(x.shape),on=!disconnected(x,i,p)
-  $('partInfo').innerHTML='<h3>'+x.name+' × '+x.qty+'</h3><p>'+x.role+'.</p><p class="route">'+x.link+'</p><p>'+x.axis+' · '+x.dimensions+'</p><p class="note">'+(x.article?'PHYWE '+x.article+' reference · representative model':'Teaching model · exact identity unresolved')+'<br>'+(x.url?'<a href="'+x.url+'" target="_blank" rel="noopener">'+(x.url.includes('www.phywe.com')?'Catalogue':x.ref)+' ↗</a>':x.ref)+'</p>'
+  const info=describePart(i,p,x,db,initial===id?inspect.control:'')
+  explainIn($('partInfo'),x,info,practical)
+  if(reading&&id!==initial)inspect.clear?.()
+  if(reading)dlg.scrollTop=0
   let controls=$('partActions');controls.replaceChildren()
+  if(inspect.physics)controls.append(action('inspectPhysics','Follow the physics',()=>inspect.physics(id)))
+  if(reading){
+   if(inspect.cut&&['tube','pmt','crystal','socket'].includes(id))controls.append(action('inspectCut','Cutaway',inspect.cut))
+   if(inspect.trace)controls.append(action('inspectTrace','Follow signal',inspect.trace))
+   if(inspect.tutor)controls.append(action('inspectTutor','Ask tutor',()=>inspect.tutor(x,info)))
+   if(inspect.replay)controls.append(action('inspectReplay','Replay step',inspect.replay))
+   return
+  }
   if(lead||id==='bias'){
    const bias=id==='bias'
    const toggle=action('toggleLead',bias?p.biasOff?'Enable 500 V':'Disable 500 V':on?'Disconnect':'Reconnect',()=>{
@@ -61,7 +86,7 @@ export function partsPanel(i,p,db,act,rebuild,references,locked,practical,initia
   for(const q of set){let e=$('part-'+q.id);e.classList.toggle('off',!!disconnected(q,i,p)||q.id==='bias'&&!!p.biasOff)}
  }
  function biasText(x,p,on){return x.id==='bias'?(p.biasOff?'Off':'500 V reference'):on?'Connected':'Open circuit'}
- for(let x of set){$('partSelect').add(new Option(x.name,x.id));$('partList').append(action('part-'+x.id,x.name+(x.qty>1?' × '+x.qty:''),()=>choose(x.id)))}
+ for(let x of set){$('partSelect').add(new Option(reading?x.name.replace(' · simulated source',''):x.name,x.id));$('partList').append(action('part-'+x.id,x.name+(x.qty>1?' × '+x.qty:''),()=>choose(x.id)))}
  $('partSelect').onchange=e=>choose(e.target.value)
  $('partTools').append(action('flat','2D',()=>{yaw=tilt=0;zoom=1;draw()}),action('isoView','3D',()=>{yaw=-.42;tilt=.31;zoom=1;draw()}),action('turn','Rotate',()=>{yaw+=.5;draw()}),action('closer','Zoom',()=>{zoom=zoom===1?1.4:1;draw()}))
  const c=$('solid');c.onpointerdown=e=>c.setPointerCapture(e.pointerId)
@@ -70,7 +95,7 @@ export function partsPanel(i,p,db,act,rebuild,references,locked,practical,initia
  const route=action('leadPanel','Connections',()=>{close();act('sockets')})
  route.disabled=locked;$('resources').append(route)
  if(i===4||i===3){let b=action('swapBench',i===3?(p.mode==='MCA'?'Use SCA':'Use MCA'):(p.train==='Periodic'?'Use detector':'Use pulser'),()=>{close();act(i===3?'mode':'train')});b.disabled=locked;$('resources').append(b)}
- choose(selected);$('part-'+selected)?.scrollIntoView({block:'nearest'})
+ choose(selected);if(!reading)$('part-'+selected)?.scrollIntoView({block:'nearest'})
 }
 export function paper(p){
  const s=scope(p),strokes=s.g.series.slice(0,2).map((q,j)=>'<polyline clip-path="url(#frame)" fill="none" stroke="'+(j?'#b25b16':'#0960a3')+'" stroke-width="2" points="'+q.points.map(([x,y])=>[70+80*(1+x/p.time),310-80*y/p.scale].join(',')).join(' ')+'"/>').join('')
